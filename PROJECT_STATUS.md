@@ -1,0 +1,74 @@
+# PROJECT_STATUS — LMI Employee Leave Request System
+
+- **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
+- **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
+- **Current Version:** `v1.1.0 (2026-12-26)`
+- **Target Google Sheet:** `Logmat Personel` (`1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`) — Restricted (Owner Only)
+- **Target Google Drive Folder:** `LOGMAT Personel` (`1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`) — Restricted (Owner Only)
+
+---
+
+## 1. Locked Sheet Schema Contract (8 Tabs — Append Columns on Right Only)
+
+1. `Employees`: `emp_id | username | password_hash | full_name | department | position | role | is_admin | approver_emp_id | email | signature_file_id | signature_url | status | is_deleted | created_at | updated_at`
+2. `Leave_Requests`: `request_id | emp_id | emp_name | emp_role | department | leave_type_code | leave_type_name | start_date | end_date | duration_mode | start_time | end_time | hours_count | total_days | reason | attachment_file_id | attachment_url | requester_sig_url | approver_sig_url | status | target_approver_role | approver_emp_id | approver_name | approved_at | approver_note | leave_year | is_deleted | deleted_at | deleted_by | created_at | updated_at`
+3. `Leave_Types`: `type_code | type_name_th | default_quota_days | require_doc_after_days | count_weekends | is_active | color_hex | sort_order | updated_at`
+4. `Leave_Quota_Overrides`: `emp_id | leave_year | type_code | custom_quota_days | carried_over_days | note | updated_at`
+5. `Company_Holidays`: `holiday_id | holiday_date | holiday_name | holiday_year | is_active | created_at | updated_at`
+6. `App_Settings`: `setting_key | setting_value | description | updated_at`
+7. `Audit_Logs`: `timestamp | actor_emp_id | actor_name | action | target_type | target_id | detail | entity_id`
+8. `Security_Audit_Log`: `timestamp | event_type | actor_masked | entity_id | action | status | detail`
+
+---
+
+## 2. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
+
+### First-Time GAS Setup (5 Minutes)
+1. เปิด Google Sheet **Logmat Personel** → เมนู **Extensions (ส่วนขยาย) → Apps Script**
+2. สร้างไฟล์ `.gs` ทั้ง 11 ไฟล์ในโปรเจกต์ Apps Script และคัดลอกโค้ดจากโฟลเดอร์ `gas/`:
+   - `Config.gs`, `SecurityService.gs`, `AuthService.gs`, `DbService.gs`, `LeaveCalcService.gs`, `LeaveService.gs`, `AdminService.gs`, `FileProxyService.gs`, `NotifyService.gs`, `Triggers.gs`, `Code.gs`
+3. ตั้งค่า **Script Properties** (ในเมนู Project Settings → Script Properties หรือรันฟังก์ชัน `configureScriptProperties` ครั้งเดียว):
+   - `MASTER_SHEET_ID` = `1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`
+   - `WORKSPACE_FOLDER_ID` = `1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`
+   - `ADMIN_EMAIL` = อีเมลผู้ดูแลระบบสำหรับรับแจ้งเตือนความปลอดภัย
+   - `ADMIN_PASSCODE` = รหัสผ่านผู้ดูแลระบบ (เมื่อล็อกอินครั้งแรก GAS จะอัปเกรดเป็น `ADMIN_PASSCODE_HASH` แบบ SHA-256 อัตโนมัติ)
+4. รันฟังก์ชัน **`setupMasterHubDb()`** 1 ครั้ง (กดยืนยันสิทธิ์) เพื่อสร้างโฟลเดอร์ย่อยทั้ง 4 โฟลเดอร์ใน Google Drive `LOGMAT Personel` (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
+5. รันฟังก์ชัน **`installSecurityAndBackupTriggers()`** 1 ครั้ง เพื่อเปิดระบบสำรองข้อมูลรายวัน (02:00) และ Security Watchdog (03:00)
+6. กด **Deploy → New deployment → Web app**:
+   - Execute as: **Me**
+   - Who has access: **Anyone**
+   - คัดลอก Web App URL (`/exec`) ไปวางในช่อง **ตั้งค่าการเชื่อมต่อเซิร์ฟเวอร์** บนหน้าแรกของ `index.html`
+
+### Rollback Log
+- **Active Production GAS Web App URL:** `https://script.google.com/macros/s/AKfycbyeFtFQEg39wfJdJ2G1n0bgZlRsVzjKFCZDqhCdfKvP4xoVPUUgi2OtwnfzyazgS3QE4w/exec` (Live `pingHealth` verified HTTP 200 `healthy`, `sheetReady: true` on `2026-12-25`)
+- **Stable Production GAS Deployment Version:** `Version 2 (v1.0.1 — 2026-12-25)` → อัปเดตเป็น `Version 3 (v1.1.0 — 2026-12-26)` หลังวางไฟล์ `gas/` ใหม่และ Deploy New Version
+- **2-Minute Rollback:** Apps Script → `Deploy > Manage deployments > Edit > Version: <prior stable>` + `git revert` ฝั่ง Frontend
+- **Emergency Kill-Switch:** รัน `activateEmergencyLockdown('reason')` ใน Apps Script เพื่อระงับการเขียนและบังคับออกจากระบบทุกเครื่องทันที
+
+---
+
+## 3. Handover Status
+
+### [DONE]
+- **`v1.1.0 (2026-12-26)`**:
+  - เพิ่ม **Zero-Trust Authorized File Proxy** (`gas/FileProxyService.gs` + `assets/js/file-viewer.js`) เปิดดูใบรับรองแพทย์และดึงรูปลายเซ็นบนใบลา A4 ได้ทุกเครื่อง/Incognito โดย Drive ยังคง Restricted 100%
+  - เพิ่ม **Automated Email & Optional Webhook Notification** (`gas/NotifyService.gs`) แจ้งเตือนยื่นใบลา/อนุมัติ/ไม่อนุมัติ/ขอยกเลิก ฟรีผ่าน GAS `MailApp` (ทำงานนอก `LockService`)
+  - เพิ่ม **Individual Quota Overrides & Carry-Over UI** (`gas/AdminService.gs` + `assets/js/admin-overrides.js`) สำหรับปรับโควตาตามอายุงานและยกยอดวันลาข้ามปี
+  - เพิ่ม **Multi-Org White-Label & Hosting Package** (`manifest.json`, `.nojekyll`, `DEPLOYMENT_GUIDE.md`, Dynamic Company Settings ใน Admin + A4 + PDPA)
+- **`v1.0.1 (2026-12-25)`**:
+  - แก้บั๊ก CSS ที่ `lg:grid` ทับ `hidden` บนหน้าจอเดสก์ท็อปด้วยคลาส `.screen-hidden { display: none !important; }` ทำให้ก่อนล็อกอินแสดงเฉพาะ Landing Page 100% และเปลี่ยนหน้าสู่ App Shell หลังยืนยันตัวตนเท่านั้น
+  - เพิ่มแท็บล็อกอิน **🛡️ ผู้ดูแลระบบ (Admin)** ตรวจสอบรหัสผ่านฝั่งเซิร์ฟเวอร์ผ่าน `ScriptProperties` (`ADMIN_PASSCODE` → Auto-upgrade `ADMIN_PASSCODE_HASH`) พร้อม Brute-Force Lockout
+  - อัปเดตโลโก้หลัก LMI PNG (`assets/img/lmi-logo.png`) และผูก `DEFAULT_API_URL` ที่ผ่าน Live `pingHealth` แล้ว
+- **`v1.0.0 (2026-12-25)`**:
+  - สร้างและ Seed แท็บทั้ง 8 แท็บใน Google Sheet `Logmat Personel` (พนักงาน 12 คนพร้อมรหัสผ่านแบบ `SHA256:` และรักษาเลข `0` นำหน้า, 7 ประเภทการลา, วันหยุดปี 2026, ตั้งค่าเริ่มต้น `saturday_is_working = TRUE`)
+  - พัฒนา Modular GAS Backend 9 ไฟล์ (`gas/*.gs`) ครบตาม 3-Step Cyber Shield (`[SEC-API-SHIELD]`, `[SEC-ALERT-RECOVER]`), 1-Step Hierarchical RBAC (`EMPLOYEE -> MANAGER -> MD`), Hourly Leave, Digital Signature Drive Pipeline, Soft-Delete, Fast LockService, Batch I/O
+  - พัฒนา Modular Zero-Build Frontend (`index.html`, `assets/css/*`, `assets/js/*`) ธีม Nipon DevHub Pastel Minimal + LMI Brand SVG, Dark Mode, Full-Screen Landing Gate, PDPA Modal, Sync Reminder Popup + Offline Queue, A4 Print 4 ช่องลงนาม, Excel (`.xlsx`) & CSV (`UTF-8 BOM`)
+  - จัดทำคู่มือการใช้งานภาษาไทยครบ 7 ส่วนทั้งในแอป (`assets/js/user-manual.js`) และ `USER_MANUAL.md` พร้อม `verify_standards.js`
+
+### [KNOWN ISSUES]
+- โฟลเดอร์ย่อย 4 โฟลเดอร์ใน Google Drive `LOGMAT Personel` จะถูกสร้างอัตโนมัติทันทีเมื่อรัน `setupMasterHubDb()` ใน Apps Script ครั้งแรก (เนื่องจาก Drive CLI plugin quota ชั่วคราวระหว่างสร้างแท็บ)
+- แผนกและบทบาทเริ่มต้นของพนักงาน 12 คนถูกตั้งค่าเริ่มต้นไว้ในแท็บ `Employees` เพื่อให้ทดสอบได้ทันที (`สุกานดา`=MD+Admin, `สุวชัช`/`วลัยพร`=Manager+Admin) ผู้ดูแลระบบสามารถปรับแผนกและบทบาทจริงได้ทันทีในหน้า **จัดการหลังบ้าน → รายชื่อพนักงาน & สิทธิ์**
+
+### [NEXT STEP]
+- นำไฟล์ `gas/*.gs` วางใน Apps Script ของ Sheet `Logmat Personel`, รัน `configureScriptProperties` + `setupMasterHubDb()` + `installSecurityAndBackupTriggers()`, Deploy Web App (`Execute as: Me`, `Anyone`), แล้วนำ `/exec` URL มาวางทดสอบ `pingHealth` และการเข้าสู่ระบบจริง
+- ตรวจสอบและปรับรายชื่อ 6 แผนก + บทบาทจริงของพนักงานทั้ง 12 คนในหน้า Admin Management
