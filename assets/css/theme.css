@@ -61,6 +61,7 @@ html {
   color: var(--text);
   background: var(--surface);
   -webkit-text-size-adjust: 100%;
+  overflow-x: hidden;
 }
 
 body {
@@ -71,6 +72,11 @@ body {
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   line-height: 1.55;
+  overflow-x: hidden;
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
 }
 
 .font-mono-num {
@@ -81,6 +87,39 @@ body {
 /* Strict Screen Isolation (prevents lg:grid from overriding hidden before login) */
 .screen-hidden {
   display: none !important;
+}
+
+/* Desktop Collapsible Sidebar (expand/collapse for full workspace room) */
+@media (min-width: 1024px) {
+  #appShellScreen {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    transition: grid-template-columns 0.2s ease;
+  }
+  #appShellScreen.sidebar-collapsed {
+    grid-template-columns: 0px minmax(0, 1fr);
+  }
+  #appShellScreen.sidebar-collapsed #appSidebar {
+    transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+    padding: 0;
+    border-right: none;
+  }
+}
+
+/* Mobile & Tablet Calendar & Card Ergonomics */
+@media (max-width: 640px) {
+  .cal-cell {
+    min-height: 54px;
+    padding: 3px;
+    font-size: 0.72rem;
+  }
+  .lmi-modal-box {
+    padding: 1rem;
+    border-radius: 14px;
+  }
 }
 
 /* Surfaces & Cards */

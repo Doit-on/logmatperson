@@ -60,6 +60,7 @@ function handleSubmitLeave(actor, payload, requestId) {
     sigUrl = sigRes.thumbUrl;
   }
 
+  var isMdNotice = actor.role === 'MD';
   var targetApproverRole = (actor.role === 'EMPLOYEE') ? 'MANAGER' : 'MD';
   var nowIso = nowBangkokIso();
   var newReqId = 'LMI-LV-' + yearStr + '-' + String(Date.now()).slice(-6);
@@ -92,13 +93,13 @@ function handleSubmitLeave(actor, payload, requestId) {
       attachment_file_id: attachRes.fileId,
       attachment_url: attachRes.url,
       requester_sig_url: sigUrl,
-      approver_sig_url: '',
-      status: 'PENDING',
+      approver_sig_url: isMdNotice ? sigUrl : '',
+      status: isMdNotice ? 'APPROVED' : 'PENDING',
       target_approver_role: targetApproverRole,
-      approver_emp_id: actor.approverEmpId || '',
-      approver_name: '',
-      approved_at: '',
-      approver_note: '',
+      approver_emp_id: isMdNotice ? actor.empId : (actor.approverEmpId || ''),
+      approver_name: isMdNotice ? actor.fullName : '',
+      approved_at: isMdNotice ? nowIso : '',
+      approver_note: isMdNotice ? 'แจ้งหยุดเพื่อทราบโดยกรรมการผู้จัดการ (อนุมัติอัตโนมัติ)' : '',
       leave_year: Number(yearStr),
       is_deleted: 'FALSE',
       deleted_at: '',
@@ -107,15 +108,23 @@ function handleSubmitLeave(actor, payload, requestId) {
       updated_at: nowIso
     };
     appendRecord('Leave_Requests', record);
-    appendAuditLog(actor, 'SUBMIT_LEAVE', 'Leave_Requests', newReqId,
+    appendAuditLog(actor, isMdNotice ? 'SUBMIT_MD_NOTICE' : 'SUBMIT_LEAVE', 'Leave_Requests', newReqId,
       record.leave_type_name + ' ' + record.total_days + ' วัน (' + record.start_date + ' ถึง ' + record.end_date + ')');
     return record;
   });
 
-  // Notify Approver via Email/Webhook strictly OUTSIDE LockService ([GAS-LOCK-FAST])
-  notifyOnLeaveSubmitted(created);
+  // Notify via Email/Webhook strictly OUTSIDE LockService ([GAS-LOCK-FAST])
+  if (isMdNotice) {
+    notifyOnMdLeaveNotice(created);
+  } else {
+    notifyOnLeaveSubmitted(created);
+  }
 
-  return buildJsonOutput(true, 'OK', 'ส่งใบลาเรียบร้อยแล้ว (เลขที่ ' + created.request_id + ')', { request: created });
+  return buildJsonOutput(true, 'OK',
+    isMdNotice
+      ? 'บันทึกแจ้งวันหยุดกรรมการผู้จัดการ (อนุมัติอัตโนมัติและแจ้งผู้จัดการ/HR ทราบแล้ว) เลขที่ ' + created.request_id
+      : 'ส่งใบลาเรียบร้อยแล้ว (เลขที่ ' + created.request_id + ')',
+    { request: created });
 }
 
 /**

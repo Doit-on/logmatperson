@@ -69,11 +69,15 @@
       ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold pill-sage">วันทำงานปกติ: จันทร์–เสาร์ (หยุดอาทิตย์)</span>'
       : '<span class="px-2.5 py-1 rounded-full text-xs font-semibold pill-peach">วันทำงานปกติ: จันทร์–ศุกร์ (หยุดเสาร์–อาทิตย์)</span>';
 
+    var routingNote = user.role === 'MD'
+      ? 'สิทธิ์กรรมการผู้จัดการ: ยื่นแจ้งวันหยุดจะอนุมัติอัตโนมัติ (แจ้งเพื่อทราบ) พร้อมส่งอีเมลแจ้งผู้จัดการ/HR'
+      : ('ผู้อนุมัติตามสายงาน: ' + (user.role === 'EMPLOYEE' ? 'ผู้จัดการ (1 ขั้นตอน)' : 'กรรมการผู้จัดการ (1 ขั้นตอน)'));
+
     container.innerHTML =
       '<div class="space-y-5">' +
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
           '<div><h2 class="text-xl font-bold m-0">โควตาวันลาและยื่นใบลา</h2>' +
-          '<p class="text-xs text-[var(--muted)] m-0">ผู้อนุมัติตามสายงาน: ' + (user.role === 'EMPLOYEE' ? 'ผู้จัดการ (1 ขั้นตอน)' : 'กรรมการผู้จัดการ (1 ขั้นตอน)') + '</p></div>' +
+          '<p class="text-xs text-[var(--muted)] m-0">' + routingNote + '</p></div>' +
           workModeBadge +
         '</div>' +
 
@@ -164,7 +168,7 @@
                   '<button type="button" id="calNextBtn" class="lmi-btn-secondary !px-2.5" aria-label="เดือนถัดไป"><span class="material-symbols-outlined text-base">chevron_right</span></button>' +
                 '</div>' +
               '</div>' +
-              '<div id="interactiveCalendarBox"></div>' +
+              '<div id="interactiveCalendarBox" class="overflow-x-auto"></div>' +
             '</div>' +
 
             '<div class="lmi-card p-5">' +

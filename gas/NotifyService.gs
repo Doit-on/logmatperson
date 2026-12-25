@@ -174,3 +174,36 @@ function notifyOnCancelRequested(record) {
   safeSendEmail(recipients, subject, buildEmailHtmlWrapper(company, '🔄 คำขอยกเลิกใบลาที่อนุมัติแล้ว', rows, settings.webapp_public_url));
   postOptionalWebhook('LEAVE_CANCEL_REQUESTED', subject, record);
 }
+
+/**
+ * Trigger 4: Notify Managers & Admin/HR when MD submits an auto-approved leave notice.
+ */
+function notifyOnMdLeaveNotice(record) {
+  var settings = getAppSettingsMap();
+  if (!isEmailNotifyEnabled(settings)) return;
+  var employees = getAllRecords('Employees').filter(function (e) {
+    return String(e.is_deleted).toUpperCase() !== 'TRUE' && String(e.status).toUpperCase() === 'ACTIVE';
+  });
+  var recipients = [];
+  for (var i = 0; i < employees.length; i++) {
+    var role = String(employees[i].role || '').toUpperCase();
+    if ((role === 'MANAGER' || String(employees[i].is_admin).toUpperCase() === 'TRUE') && employees[i].email) {
+      recipients.push(employees[i].email);
+    }
+  }
+  var adminEmail = getScriptProp('ADMIN_EMAIL', '');
+  if (adminEmail) recipients.push(adminEmail);
+
+  var company = settings.company_name_th || 'Logmat Integration Co., Ltd.';
+  var subject = '[แจ้งเพื่อทราบ — วันหยุดกรรมการผู้จัดการ] ' + record.emp_name + ' (' + record.start_date + ')';
+  var rows =
+    makeInfoRow('เลขที่เอกสาร', record.request_id) +
+    makeInfoRow('ผู้แจ้งหยุด', record.emp_name + ' (กรรมการผู้จัดการ)') +
+    makeInfoRow('ประเภทและช่วงเวลา', record.leave_type_name + ' — ' + getDurationLabelTh(record)) +
+    makeInfoRow('ช่วงวันที่', record.start_date + ' ถึง ' + record.end_date + ' (' + record.total_days + ' วัน)') +
+    makeInfoRow('สถานะ', '<strong>✅ อนุมัติอัตโนมัติ (แจ้งเพื่อทราบ)</strong>') +
+    makeInfoRow('หมายเหตุ/เหตุผล', record.reason || '-');
+
+  safeSendEmail(recipients, subject, buildEmailHtmlWrapper(company, '📢 แจ้งเพื่อทราบ: กำหนดการหยุดงานกรรมการผู้จัดการ', rows, settings.webapp_public_url));
+  postOptionalWebhook('MD_LEAVE_NOTICE', subject, record);
+}

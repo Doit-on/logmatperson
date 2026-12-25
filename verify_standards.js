@@ -141,7 +141,7 @@ const requiredDomIds = [
   'gasApiUrlInput', 'saveApiUrlBtn', 'appSidebar', 'mobileSidebarBackdrop',
   'sidebarUserName', 'sidebarUserRole', 'navBtnEmployee', 'navBtnHr', 'navBtnReports', 'navBtnAdmin', 'openProfileSigBtn',
   'openChangePwBtn', 'logoutBtn', 'versionRefreshBanner', 'versionRefreshText',
-  'versionRefreshBtn', 'mobileMenuBtn', 'presenceCountPill', 'syncStatusPill',
+  'versionRefreshBtn', 'mobileMenuBtn', 'sidebarToggleIcon', 'sidebarCloseMobileBtn', 'globalBusyBar', 'presenceCountPill', 'syncStatusPill',
   'manualPullBtn', 'mainViewContainer', 'modalRoot', 'toastStack', 'a4PrintRoot'
 ];
 const missingIds = requiredDomIds.filter(id => !indexHtml.includes('id="' + id + '"'));

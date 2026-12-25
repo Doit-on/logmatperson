@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.3.3 (2026-12-26)`
+- **Current Version:** `v1.4.0 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`) — Restricted (Owner Only)
 
@@ -50,6 +50,10 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.4.0 (2026-12-26)`**:
+  - เพิ่ม **MD Auto-Approved Executive Notice** (`gas/LeaveService.gs` + `notifyOnMdLeaveNotice` ใน `gas/NotifyService.gs`): เมื่อ MD ยื่นแจ้งวันหยุด ระบบอนุมัติอัตโนมัติพร้อมส่งอีเมลแจ้งผู้จัดการ/ฝ่ายบุคคลเพื่อทราบ
+  - เพิ่ม **ปุ่มหด–ขยายเมนูด้านข้าง (Collapsible Sidebar)** (`index.html`, `assets/css/theme.css`, `assets/js/app.js`) ใช้งานได้ทั้ง Desktop, Tablet และ Mobile + จำสถานะใน `localStorage`
+  - ปรับ **Mobile & Tablet Responsive Polish** (ป้องกันหน้าจอล้นแนวนอน, แถบด้านบน 1 แถวกระชับ, ปฏิทินและตารางเลื่อนลื่นนิ้ว)
 - **`v1.3.3 (2026-12-26)`**:
   - เพิ่มระบบแสดงสถานะกำลังทำงานครบทุกปุ่ม (`LMI.withButtonLoading` + `#globalBusyBar` แถบโหลดด้านบนสุดของหน้าจอ) ป้องกันการกดปุ่มซ้ำระหว่าง GAS ประมวลผล *(เฉพาะ Frontend ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.3.2 (2026-12-26)`**:

@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com; frame-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com;" />
   <meta name="theme-color" content="#264336" />
   <title>ระบบแจ้งลาหยุดพนักงาน — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (LMI)</title>
-  <link rel="icon" type="image/png" href="assets/img/lmi-logo.png?v=1.3.3" />
-  <link rel="manifest" href="manifest.json?v=1.3.3" />
+  <link rel="icon" type="image/png" href="assets/img/lmi-logo.png?v=1.4.0" />
+  <link rel="manifest" href="manifest.json?v=1.4.0" />
 
   <!-- Whitelisted CDNs ONLY (Master Standard v2.2.6 Profile A) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,8 +18,8 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
-  <link rel="stylesheet" href="assets/css/theme.css?v=1.3.3" />
-  <link rel="stylesheet" href="assets/css/print-a4.css?v=1.3.3" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=1.4.0" />
+  <link rel="stylesheet" href="assets/css/print-a4.css?v=1.4.0" />
 </head>
 <body>
   <!-- Global Top Progress Bar while communicating with GAS -->
@@ -98,24 +98,29 @@
           <button type="button" data-open-pdpa class="underline font-semibold !min-h-[44px] px-1" aria-label="นโยบายคุ้มครองข้อมูลส่วนบุคคล PDPA">
             🔒 มาตรฐานคุ้มครองข้อมูลส่วนบุคคล (PDPA)
           </button>
-          <span class="font-mono-num text-[var(--muted)]" data-app-version>v1.3.3 (2026-12-26)</span>
+          <span class="font-mono-num text-[var(--muted)]" data-app-version>v1.4.0 (2026-12-26)</span>
         </div>
       </div>
     </div>
   </main>
 
   <!-- ========================================================================
-       2. POST-LOGIN 2-COLUMN SHARED APP SHELL
+       2. POST-LOGIN 2-COLUMN SHARED APP SHELL (Collapsible on Desktop/Tablet/Mobile)
        ======================================================================== -->
-  <div id="appShellScreen" class="screen-hidden min-h-screen lg:grid lg:grid-cols-[260px_1fr]">
+  <div id="appShellScreen" class="screen-hidden min-h-screen">
 
-    <!-- Mobile Backdrop -->
+    <!-- Mobile & Tablet Drawer Backdrop -->
     <div id="mobileSidebarBackdrop" class="hidden fixed inset-0 bg-black/40 z-30 lg:hidden"></div>
 
     <!-- Left Sidebar -->
-    <aside id="appSidebar" class="lmi-sidebar fixed lg:static inset-y-0 left-0 z-40 w-[260px] transform -translate-x-full lg:translate-x-0 transition-transform duration-200 flex flex-col justify-between p-4">
+    <aside id="appSidebar" class="lmi-sidebar fixed lg:static inset-y-0 left-0 z-40 w-[260px] max-w-[82vw] transform -translate-x-full lg:translate-x-0 transition-all duration-200 flex flex-col justify-between p-4 overflow-y-auto">
       <div class="space-y-4">
-        <div class="px-1" data-lmi-logo="36"></div>
+        <div class="flex items-center justify-between gap-2 px-1">
+          <div data-lmi-logo="36"></div>
+          <button type="button" id="sidebarCloseMobileBtn" class="lmi-btn-secondary !px-2.5 !min-w-[44px] lg:hidden" aria-label="ปิดเมนูด้านข้าง">
+            <span class="material-symbols-outlined text-lg">close</span>
+          </button>
+        </div>
 
         <div class="p-3 rounded-xl bg-[var(--card)] border border-[var(--outline-soft)]">
           <div id="sidebarUserName" class="font-bold text-sm truncate">-</div>
@@ -164,7 +169,7 @@
         </button>
         <div class="flex items-center justify-between text-[11px] text-[var(--muted)] px-1">
           <button type="button" data-open-pdpa class="underline !min-h-[44px]" aria-label="นโยบายคุ้มครองข้อมูลส่วนบุคคล PDPA">🔒 PDPA</button>
-          <span class="font-mono-num" data-app-version>v1.3.3 (2026-12-26)</span>
+          <span class="font-mono-num" data-app-version>v1.4.0 (2026-12-26)</span>
         </div>
       </div>
     </aside>
@@ -178,34 +183,34 @@
       </div>
 
       <!-- Sticky Top Bar -->
-      <header class="lmi-topbar sticky top-0 z-20 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <button type="button" id="mobileMenuBtn" class="lmi-btn-secondary !px-2.5 lg:hidden" aria-label="เปิดเมนูด้านข้าง">
-            <span class="material-symbols-outlined">menu</span>
+      <header class="lmi-topbar sticky top-0 z-20 px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2 min-w-0">
+          <button type="button" id="mobileMenuBtn" class="lmi-btn-secondary !px-2.5 !min-w-[44px]" aria-label="หดหรือขยายเมนูด้านข้าง" aria-expanded="true" title="หด / ขยายเมนูด้านข้าง">
+            <span class="material-symbols-outlined" id="sidebarToggleIcon">menu_open</span>
           </button>
-          <span id="presenceCountPill" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--sidebar)] border border-[var(--outline-soft)]">👥 ออนไลน์ 1 คน</span>
+          <span id="presenceCountPill" class="px-2 sm:px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--sidebar)] border border-[var(--outline-soft)] whitespace-nowrap">👥 ออนไลน์ 1 คน</span>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="syncStatusPill" class="px-3 py-1.5 rounded-full text-xs font-semibold pill-sage inline-flex items-center gap-1.5" aria-label="สถานะการซิงค์ข้อมูล">
+        <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <button type="button" id="syncStatusPill" class="px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-semibold pill-sage inline-flex items-center gap-1 whitespace-nowrap" aria-label="สถานะการซิงค์ข้อมูล">
             <span>🟢 ซิงค์ล่าสุด --:--</span>
           </button>
-          <button type="button" id="manualPullBtn" class="lmi-btn-secondary !px-2.5 !text-xs" aria-label="ดึงข้อมูลล่าสุด">
+          <button type="button" id="manualPullBtn" class="lmi-btn-secondary !px-2.5 !min-w-[44px] !text-xs" aria-label="ดึงข้อมูลล่าสุด" title="ดึงข้อมูลล่าสุด">
             <span class="material-symbols-outlined text-base">refresh</span>
-            <span class="hidden sm:inline">ดึงข้อมูลล่าสุด</span>
+            <span class="hidden md:inline">ดึงข้อมูลล่าสุด</span>
           </button>
-          <button type="button" data-open-manual class="lmi-btn-secondary !px-2.5 !text-xs" aria-label="เปิดคู่มือการใช้งานระบบ">
+          <button type="button" data-open-manual class="lmi-btn-secondary !px-2.5 !min-w-[44px] !text-xs" aria-label="เปิดคู่มือการใช้งานระบบ" title="คู่มือการใช้งาน">
             <span class="material-symbols-outlined text-base">help</span>
-            <span class="hidden sm:inline">คู่มือการใช้งาน</span>
+            <span class="hidden md:inline">คู่มือ</span>
           </button>
-          <button type="button" data-toggle-theme class="lmi-btn-secondary !px-2.5 !min-w-[44px]" aria-label="สลับโหมดสีสว่างหรือมืด">
+          <button type="button" data-toggle-theme class="lmi-btn-secondary !px-2.5 !min-w-[44px]" aria-label="สลับโหมดสีสว่างหรือมืด" title="สลับโหมดสี">
             <span class="material-symbols-outlined text-base" data-theme-icon>dark_mode</span>
           </button>
         </div>
       </header>
 
       <!-- Workspace Canvas -->
-      <div id="mainViewContainer" class="p-4 sm:p-6 max-w-7xl w-full mx-auto flex-1"></div>
+      <div id="mainViewContainer" class="p-3 sm:p-5 lg:p-6 max-w-full w-full mx-auto flex-1 min-w-0"></div>
     </div>
   </div>
 
@@ -215,20 +220,20 @@
   <div id="a4PrintRoot"></div>
 
   <!-- Modular Classic Scripts (Zero-Build: works on file://, GitHub Pages, Netlify) -->
-  <script src="assets/js/config.js?v=1.3.3"></script>
-  <script src="assets/js/leave-calc.js?v=1.3.3"></script>
-  <script src="assets/js/api.js?v=1.3.3"></script>
-  <script src="assets/js/file-viewer.js?v=1.3.3"></script>
-  <script src="assets/js/auth.js?v=1.3.3"></script>
-  <script src="assets/js/employee-view.js?v=1.3.3"></script>
-  <script src="assets/js/dashboard-view.js?v=1.3.3"></script>
-  <script src="assets/js/hr-approval-view.js?v=1.3.3"></script>
-  <script src="assets/js/executive-report.js?v=1.3.3"></script>
-  <script src="assets/js/reports-view.js?v=1.3.3"></script>
-  <script src="assets/js/holiday-importer.js?v=1.3.3"></script>
-  <script src="assets/js/admin-overrides.js?v=1.3.3"></script>
-  <script src="assets/js/admin-view.js?v=1.3.3"></script>
-  <script src="assets/js/user-manual.js?v=1.3.3"></script>
-  <script src="assets/js/app.js?v=1.3.3"></script>
+  <script src="assets/js/config.js?v=1.4.0"></script>
+  <script src="assets/js/leave-calc.js?v=1.4.0"></script>
+  <script src="assets/js/api.js?v=1.4.0"></script>
+  <script src="assets/js/file-viewer.js?v=1.4.0"></script>
+  <script src="assets/js/auth.js?v=1.4.0"></script>
+  <script src="assets/js/employee-view.js?v=1.4.0"></script>
+  <script src="assets/js/dashboard-view.js?v=1.4.0"></script>
+  <script src="assets/js/hr-approval-view.js?v=1.4.0"></script>
+  <script src="assets/js/executive-report.js?v=1.4.0"></script>
+  <script src="assets/js/reports-view.js?v=1.4.0"></script>
+  <script src="assets/js/holiday-importer.js?v=1.4.0"></script>
+  <script src="assets/js/admin-overrides.js?v=1.4.0"></script>
+  <script src="assets/js/admin-view.js?v=1.4.0"></script>
+  <script src="assets/js/user-manual.js?v=1.4.0"></script>
+  <script src="assets/js/app.js?v=1.4.0"></script>
 </body>
 </html>
