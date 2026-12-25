@@ -1,0 +1,18 @@
+{
+  "name": "ระบบแจ้งลาหยุดพนักงาน — Logmat Integration (LMI)",
+  "short_name": "LMI Leave",
+  "description": "ระบบแจ้งลาหยุดพนักงานออนไลน์ พร้อมลายเซ็นดิจิทัล อนุมัติ 1 ขั้นตอน และพิมพ์ใบลา A4",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFF8F5",
+  "theme_color": "#264336",
+  "lang": "th",
+  "icons": [
+    {
+      "src": "assets/img/lmi-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

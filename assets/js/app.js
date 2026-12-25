@@ -1,0 +1,285 @@
+/**
+ * ============================================================================
+ * LMI Leave System — Main Application Shell Controller & Router
+ * Implements 3 UI States (Loading/Empty/Error), Presence Heartbeat & Mobile Nav
+ * ============================================================================
+ */
+(function (global) {
+  'use strict';
+
+  var LMI = global.LMI || {};
+
+  var state = {
+    user: null,
+    year: new Date().getFullYear(),
+    settings: {},
+    leaveTypes: [],
+    holidays: [],
+    quotas: [],
+    quotaOverrides: [],
+    requests: [],
+    employees: [],
+    onlineCount: 1,
+    activeRoute: 'EMPLOYEE', // EMPLOYEE | DASHBOARD | HR | ADMIN
+    heartbeatTimer: null
+  };
+
+  function showLandingGate() {
+    stopHeartbeat();
+    document.getElementById('appShellScreen').classList.add('screen-hidden');
+    document.getElementById('landingGateScreen').classList.remove('screen-hidden');
+    var urlInput = document.getElementById('gasApiUrlInput');
+    if (urlInput) urlInput.value = LMI.Api.getApiUrl();
+    LMI.Auth.runStartupHealthCheck();
+  }
+
+  async function enterAppShell(user) {
+    state.user = user;
+    document.getElementById('landingGateScreen').classList.add('screen-hidden');
+    document.getElementById('appShellScreen').classList.remove('screen-hidden');
+    if (user && user.role === 'ADMIN') {
+      state.activeRoute = 'ADMIN';
+    } else if (state.activeRoute === 'ADMIN' && !(user && (user.role === 'ADMIN' || user.is_admin))) {
+      state.activeRoute = 'EMPLOYEE';
+    }
+    renderSidebarProfile();
+    renderNavVisibility();
+    document.querySelectorAll('[data-route]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-route') === state.activeRoute);
+    });
+    LMI.Api.renderSyncPill();
+    await refreshData(false);
+    startHeartbeat();
+    if (LMI.Api.getOfflineQueue().length > 0) {
+      LMI.Api.openSyncReminderPopup('startup');
+    }
+  }
+
+  function renderSidebarProfile() {
+    var u = state.user || {};
+    var nameEl = document.getElementById('sidebarUserName');
+    var roleEl = document.getElementById('sidebarUserRole');
+    if (nameEl) nameEl.textContent = u.full_name || u.username || '-';
+    if (roleEl) {
+      var roleTh = LMI.CONFIG.ROLES[u.role] || u.role || 'พนักงาน';
+      roleEl.textContent = roleTh + (u.department ? ' • ' + u.department : '') + (u.is_admin ? ' (Admin)' : '');
+    }
+  }
+
+  function renderNavVisibility() {
+    var u = state.user || {};
+    var isSystemAdmin = u.role === 'ADMIN';
+    var canApprove = u.role === 'MANAGER' || u.role === 'MD' || isSystemAdmin || u.is_admin;
+    var canAdmin = isSystemAdmin || u.is_admin === true;
+    var empNav = document.getElementById('navBtnEmployee');
+    var hrNav = document.getElementById('navBtnHr');
+    var adminNav = document.getElementById('navBtnAdmin');
+    var pwBtn = document.getElementById('openChangePwBtn');
+    if (empNav) empNav.classList.toggle('hidden', isSystemAdmin);
+    if (hrNav) hrNav.classList.toggle('hidden', !canApprove);
+    if (adminNav) adminNav.classList.toggle('hidden', !canAdmin);
+    if (pwBtn) pwBtn.classList.toggle('hidden', isSystemAdmin);
+  }
+
+  function setRoute(route) {
+    state.activeRoute = route;
+    document.querySelectorAll('[data-route]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-route') === route);
+    });
+    closeMobileSidebar();
+    renderCurrentRoute();
+  }
+
+  function renderCurrentRoute() {
+    var container = document.getElementById('mainViewContainer');
+    if (!container) return;
+    if (state.activeRoute === 'EMPLOYEE') LMI.EmployeeView.render(container);
+    else if (state.activeRoute === 'DASHBOARD') LMI.DashboardView.render(container);
+    else if (state.activeRoute === 'HR') LMI.HrView.render(container);
+    else if (state.activeRoute === 'ADMIN') LMI.AdminView.render(container);
+  }
+
+  function renderLoadingState() {
+    var container = document.getElementById('mainViewContainer');
+    if (!container) return;
+    container.innerHTML =
+      '<div class="lmi-card p-10 text-center space-y-3">' +
+        '<span class="material-symbols-outlined text-4xl animate-spin" style="color:var(--primary)">progress_activity</span>' +
+        '<div class="font-bold">กำลังดึงข้อมูลล่าสุดจากฐานข้อมูล LMI...</div>' +
+        '<div class="text-xs text-[var(--muted)]">โปรดรอสักครู่</div>' +
+      '</div>';
+  }
+
+  function renderErrorState(err) {
+    var container = document.getElementById('mainViewContainer');
+    if (!container) return;
+    container.innerHTML =
+      '<div class="lmi-card p-8 text-center space-y-3">' +
+        '<div class="inline-flex w-12 h-12 rounded-full pill-error items-center justify-center">' +
+          '<span class="material-symbols-outlined">cloud_off</span>' +
+        '</div>' +
+        '<div class="font-bold text-base">ไม่สามารถโหลดข้อมูลได้ (' + LMI.escHtml(err.code || 'ERR_LOAD') + ')</div>' +
+        '<p class="text-sm text-[var(--muted)] m-0">' + LMI.escHtml(err.message || 'กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต') + '</p>' +
+        '<button type="button" id="retryBootstrapBtn" class="lmi-btn-primary">ลองโหลดข้อมูลใหม่</button>' +
+      '</div>';
+    document.getElementById('retryBootstrapBtn').addEventListener('click', function () { refreshData(false); });
+  }
+
+  async function refreshData(silent) {
+    if (!silent) renderLoadingState();
+    try {
+      var res = await LMI.Api.callGas('bootstrap', { year: state.year });
+      var d = res.data || {};
+      state.user = d.user || state.user;
+      state.year = d.year || state.year;
+      state.settings = d.settings || {};
+      state.leaveTypes = d.leaveTypes || [];
+      state.holidays = d.holidays || [];
+      state.quotas = d.quotas || [];
+      state.quotaOverrides = d.quotaOverrides || [];
+      state.requests = d.requests || [];
+      state.employees = d.employees || [];
+      state.onlineCount = d.onlineCount || 1;
+
+      if (state.settings && state.settings.company_name_th) {
+        document.title = LMI.CONFIG.APP_NAME_TH + ' — ' + state.settings.company_name_th;
+      }
+      LMI.Auth.setStoredUser(state.user);
+      renderSidebarProfile();
+      renderNavVisibility();
+      updatePresenceUi();
+      renderCurrentRoute();
+    } catch (err) {
+      if (!silent) renderErrorState(err);
+      else LMI.toast(err.message || 'ดึงข้อมูลล่าสุดไม่สำเร็จ', 'error');
+    }
+  }
+
+  function updatePresenceUi() {
+    var el = document.getElementById('presenceCountPill');
+    if (el) el.textContent = '👥 ออนไลน์ ' + LMI.fmtNum(state.onlineCount, 0) + ' คน';
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat();
+    state.heartbeatTimer = setInterval(async function () {
+      if (document.hidden || !LMI.Api.getToken()) return;
+      try {
+        var res = await LMI.Api.callGas('heartbeat', {}, { timeoutMs: 10000 });
+        if (res.data && res.data.onlineCount) {
+          state.onlineCount = res.data.onlineCount;
+          updatePresenceUi();
+        }
+      } catch (e) {
+        /* non-blocking heartbeat; sync pill already updates on failure */
+      }
+    }, LMI.CONFIG.HEARTBEAT_MS);
+  }
+
+  function stopHeartbeat() {
+    if (state.heartbeatTimer) {
+      clearInterval(state.heartbeatTimer);
+      state.heartbeatTimer = null;
+    }
+  }
+
+  function toggleMobileSidebar() {
+    var sb = document.getElementById('appSidebar');
+    var bd = document.getElementById('mobileSidebarBackdrop');
+    if (!sb || !bd) return;
+    var open = sb.classList.contains('-translate-x-full');
+    sb.classList.toggle('-translate-x-full', !open);
+    bd.classList.toggle('hidden', !open);
+  }
+
+  function closeMobileSidebar() {
+    var sb = document.getElementById('appSidebar');
+    var bd = document.getElementById('mobileSidebarBackdrop');
+    if (sb) sb.classList.add('-translate-x-full');
+    if (bd) bd.classList.add('hidden');
+  }
+
+  function bindGlobalEvents() {
+    // Inject LMI brand logos
+    document.querySelectorAll('[data-lmi-logo]').forEach(function (slot) {
+      slot.innerHTML = LMI.getLogoSvg(Number(slot.getAttribute('data-lmi-logo')) || 40);
+    });
+
+    // Version badges
+    var verText = LMI.CONFIG.APP_VERSION + ' (' + LMI.CONFIG.APP_UPDATED + ')';
+    document.querySelectorAll('[data-app-version]').forEach(function (el) { el.textContent = verText; });
+
+    // Login Form, Mode Switcher & API Config
+    document.getElementById('tabLoginStaff').addEventListener('click', function () { LMI.Auth.setLoginMode('STAFF'); });
+    document.getElementById('tabLoginAdmin').addEventListener('click', function () { LMI.Auth.setLoginMode('ADMIN'); });
+    document.getElementById('loginForm').addEventListener('submit', LMI.Auth.handleLoginSubmit);
+    document.getElementById('saveApiUrlBtn').addEventListener('click', function () {
+      var val = document.getElementById('gasApiUrlInput').value.trim();
+      LMI.Api.setApiUrl(val);
+      LMI.toast('บันทึก GAS Web App URL เรียบร้อยแล้ว', 'success');
+      LMI.Auth.runStartupHealthCheck();
+    });
+
+    // Navigation & Shell controls
+    document.querySelectorAll('[data-route]').forEach(function (btn) {
+      btn.addEventListener('click', function () { setRoute(btn.getAttribute('data-route')); });
+    });
+    document.getElementById('mobileMenuBtn').addEventListener('click', toggleMobileSidebar);
+    document.getElementById('mobileSidebarBackdrop').addEventListener('click', closeMobileSidebar);
+
+    document.getElementById('manualPullBtn').addEventListener('click', function () {
+      if (LMI.Api.hasPendingOrDirty()) {
+        LMI.Api.openSyncReminderPopup('pull', function () { refreshData(false); });
+        return;
+      }
+      refreshData(false);
+    });
+    document.getElementById('syncStatusPill').addEventListener('click', function () {
+      if (LMI.Api.getOfflineQueue().length > 0) LMI.Api.flushOfflineQueue();
+      else refreshData(true);
+    });
+
+    document.querySelectorAll('[data-toggle-theme]').forEach(function (btn) {
+      btn.addEventListener('click', LMI.Auth.toggleTheme);
+    });
+    document.querySelectorAll('[data-open-pdpa]').forEach(function (btn) {
+      btn.addEventListener('click', LMI.Auth.openPdpaModal);
+    });
+    document.querySelectorAll('[data-open-manual]').forEach(function (btn) {
+      btn.addEventListener('click', LMI.Manual.open);
+    });
+
+    document.getElementById('openProfileSigBtn').addEventListener('click', LMI.Auth.openProfileSignatureModal);
+    document.getElementById('openChangePwBtn').addEventListener('click', LMI.Auth.openChangePasswordModal);
+    document.getElementById('logoutBtn').addEventListener('click', LMI.Auth.requestLogout);
+    document.getElementById('versionRefreshBtn').addEventListener('click', function () { window.location.reload(); });
+
+    // Esc key closes active modal ([A11Y-MOBILE-READ])
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') LMI.closeModal();
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    LMI.Auth.initTheme();
+    bindGlobalEvents();
+
+    var token = LMI.Api.getToken();
+    var user = LMI.Auth.getStoredUser();
+    if (token && user && LMI.Api.getApiUrl()) {
+      enterAppShell(user);
+    } else {
+      showLandingGate();
+    }
+  });
+
+  LMI.App = {
+    state: state,
+    showLandingGate: showLandingGate,
+    enterAppShell: enterAppShell,
+    refreshData: refreshData,
+    setRoute: setRoute
+  };
+
+  global.LMI = LMI;
+})(window);
