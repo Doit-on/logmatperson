@@ -1,8 +1,8 @@
 /**
  * ============================================================================
  * LMI Leave System — Holiday Document Photo OCR (Zero-Billing Guarded)
- * Implements [ZERO-BILLING-AI]: accepts ONLY free AI Studio keys (AIza...),
- * hard-blocks paid Vertex AI keys (AQ.), and supports 100% free UI fallback.
+ * Supports Google AI Studio Free-Tier Auth Keys (AQ., May 2026+) & Standard
+ * Keys (AIza...) via secure x-goog-api-key header + 100% free UI fallback.
  * ============================================================================
  */
 
@@ -11,13 +11,14 @@ function handleParseHolidayPhoto(actor, payload) {
   var apiKey = getScriptProp('GEMINI_API_KEY', '');
   if (!apiKey) {
     return buildJsonOutput(true, 'NO_FREE_OCR_KEY',
-      'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ฟรีใน Script Properties — สามารถวางข้อความจากภาพหรือกรอกเทียบข้างรูปภาพได้ทันที',
+      'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Script Properties — สามารถวางข้อความจากภาพหรือกรอกเทียบข้างรูปภาพได้ทันที',
       { mode: 'MANUAL_FALLBACK', items: [] });
   }
-  if (apiKey.indexOf('AQ.') === 0 || apiKey.indexOf('AIza') !== 0) {
-    appendSecurityLog('BILLING_GUARD', maskActor(actor.empId), 'parseHolidayPhoto', 'BLOCKED', 'Non-AIza key blocked');
-    return buildJsonOutput(false, 'ERR_ZERO_BILLING_GUARD',
-      'ระบบไม่อนุญาตใช้คีย์ Vertex AI แบบเสียเงิน (AQ.) กรุณาใช้คีย์ฟรีจาก Google AI Studio (AIza...) เท่านั้น', null);
+  var validPrefix = apiKey.indexOf('AIza') === 0 || apiKey.indexOf('AQ.') === 0;
+  if (!validPrefix || apiKey.length < 25) {
+    appendSecurityLog('BILLING_GUARD', maskActor(actor.empId), 'parseHolidayPhoto', 'BLOCKED', 'Invalid Gemini API key format');
+    return buildJsonOutput(false, 'ERR_INVALID_API_KEY',
+      'รูปแบบ GEMINI_API_KEY ไม่ถูกต้อง (ต้องเป็นคีย์จาก Google AI Studio ที่ขึ้นต้นด้วย AQ. หรือ AIza...)', null);
   }
 
   var fileObj = payload && payload.image;
@@ -35,10 +36,11 @@ function handleParseHolidayPhoto(actor, payload) {
     '[{"holiday_date":"YYYY-MM-DD","holiday_name":"ชื่อวันหยุดภาษาไทย"}]. ' +
     'No markdown fences, no commentary.';
 
-  var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
+  var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
   var res = UrlFetchApp.fetch(endpoint, {
     method: 'post',
     contentType: 'application/json',
+    headers: { 'x-goog-api-key': apiKey },
     muteHttpExceptions: true,
     payload: JSON.stringify({
       contents: [{
