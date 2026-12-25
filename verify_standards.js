@@ -139,7 +139,7 @@ const requiredDomIds = [
   'tabLoginStaff', 'tabLoginAdmin', 'loginUsernameGroup', 'loginPasswordLabel',
   'loginForm', 'loginUsername', 'loginPassword', 'loginSubmitBtn', 'apiConfigDetails',
   'gasApiUrlInput', 'saveApiUrlBtn', 'appSidebar', 'mobileSidebarBackdrop',
-  'sidebarUserName', 'sidebarUserRole', 'navBtnEmployee', 'navBtnHr', 'navBtnAdmin', 'openProfileSigBtn',
+  'sidebarUserName', 'sidebarUserRole', 'navBtnEmployee', 'navBtnHr', 'navBtnReports', 'navBtnAdmin', 'openProfileSigBtn',
   'openChangePwBtn', 'logoutBtn', 'versionRefreshBanner', 'versionRefreshText',
   'versionRefreshBtn', 'mobileMenuBtn', 'presenceCountPill', 'syncStatusPill',
   'manualPullBtn', 'mainViewContainer', 'modalRoot', 'toastStack', 'a4PrintRoot'

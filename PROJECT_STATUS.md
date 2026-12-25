@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.1.0 (2026-12-26)`
+- **Current Version:** `v1.2.0 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`) — Restricted (Owner Only)
 
@@ -50,6 +50,8 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.2.0 (2026-12-26)`**:
+  - เพิ่มเมนู **`📊 รายงาน & ส่งออก`** (`assets/js/reports-view.js`) แยกเฉพาะที่ Sidebar รองรับ 3 รายงานทางการ (*สรุปรายบุคคล Matrix*, *สรุปตามแผนก*, *รายละเอียดใบลา*), กรองปี พ.ศ./เดือน/แผนก/สถานะ, พิมพ์/PDF A4 (Landscape & Portrait + 4 ช่องลงนาม), ส่งออก Excel `.xlsx` 3 ชีต, และ CSV UTF-8 BOM *(ไม่ต้องแก้ GAS Backend)*
 - **`v1.1.0 (2026-12-26)`**:
   - เพิ่ม **Zero-Trust Authorized File Proxy** (`gas/FileProxyService.gs` + `assets/js/file-viewer.js`) เปิดดูใบรับรองแพทย์และดึงรูปลายเซ็นบนใบลา A4 ได้ทุกเครื่อง/Incognito โดย Drive ยังคง Restricted 100%
   - เพิ่ม **Automated Email & Optional Webhook Notification** (`gas/NotifyService.gs`) แจ้งเตือนยื่นใบลา/อนุมัติ/ไม่อนุมัติ/ขอยกเลิก ฟรีผ่าน GAS `MailApp` (ทำงานนอก `LockService`)

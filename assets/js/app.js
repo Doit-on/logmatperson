@@ -96,6 +96,7 @@
     if (state.activeRoute === 'EMPLOYEE') LMI.EmployeeView.render(container);
     else if (state.activeRoute === 'DASHBOARD') LMI.DashboardView.render(container);
     else if (state.activeRoute === 'HR') LMI.HrView.render(container);
+    else if (state.activeRoute === 'REPORTS') LMI.ReportsView.render(container);
     else if (state.activeRoute === 'ADMIN') LMI.AdminView.render(container);
   }
 

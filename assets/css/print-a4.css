@@ -22,6 +22,12 @@
   line-height: 1.55;
 }
 
+.a4-sheet-landscape {
+  width: 297mm;
+  min-height: 210mm;
+  font-size: 10.5pt;
+}
+
 .a4-sheet * {
   font-family: 'Sarabun', 'TH Sarabun New', sans-serif !important;
 }
