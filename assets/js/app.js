@@ -215,10 +215,13 @@
     document.getElementById('tabLoginAdmin').addEventListener('click', function () { LMI.Auth.setLoginMode('ADMIN'); });
     document.getElementById('loginForm').addEventListener('submit', LMI.Auth.handleLoginSubmit);
     document.getElementById('saveApiUrlBtn').addEventListener('click', function () {
-      var val = document.getElementById('gasApiUrlInput').value.trim();
-      LMI.Api.setApiUrl(val);
-      LMI.toast('บันทึก GAS Web App URL เรียบร้อยแล้ว', 'success');
-      LMI.Auth.runStartupHealthCheck();
+      var btn = document.getElementById('saveApiUrlBtn');
+      LMI.withButtonLoading(btn, 'กำลังทดสอบการเชื่อมต่อ...', async function () {
+        var val = document.getElementById('gasApiUrlInput').value.trim();
+        LMI.Api.setApiUrl(val);
+        await LMI.Auth.runStartupHealthCheck();
+        LMI.toast('บันทึกและทดสอบ GAS Web App URL เรียบร้อยแล้ว', 'success');
+      });
     });
 
     // Navigation & Shell controls
@@ -229,11 +232,12 @@
     document.getElementById('mobileSidebarBackdrop').addEventListener('click', closeMobileSidebar);
 
     document.getElementById('manualPullBtn').addEventListener('click', function () {
+      var btn = document.getElementById('manualPullBtn');
       if (LMI.Api.hasPendingOrDirty()) {
         LMI.Api.openSyncReminderPopup('pull', function () { refreshData(false); });
         return;
       }
-      refreshData(false);
+      LMI.withButtonLoading(btn, 'กำลังดึงข้อมูล...', function () { return refreshData(false); });
     });
     document.getElementById('syncStatusPill').addEventListener('click', function () {
       if (LMI.Api.getOfflineQueue().length > 0) LMI.Api.flushOfflineQueue();

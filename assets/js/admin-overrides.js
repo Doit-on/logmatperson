@@ -85,27 +85,25 @@
   function bindQuotaOverrideEvents() {
     var form = document.getElementById('quotaOverrideForm');
     if (!form) return;
-    form.addEventListener('submit', async function (ev) {
+    form.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      var btn = document.getElementById('ovSaveBtn');
-      btn.disabled = true;
-      try {
-        var customRaw = document.getElementById('ovCustomDays').value.trim();
-        await LMI.Api.callGas('saveQuotaOverride', {
-          emp_id: document.getElementById('ovEmpSelect').value,
-          leave_year: Number(document.getElementById('ovYearInput').value),
-          type_code: document.getElementById('ovTypeSelect').value,
-          custom_quota_days: customRaw === '' ? '' : Number(customRaw),
-          carried_over_days: Number(document.getElementById('ovCarryDays').value || 0),
-          note: document.getElementById('ovNoteInput').value.trim()
-        });
-        LMI.toast('บันทึกโควตาเฉพาะบุคคลเรียบร้อยแล้ว', 'success');
-        await LMI.App.refreshData(true);
-      } catch (err) {
-        LMI.toast(err.message || 'บันทึกโควตาไม่สำเร็จ', 'error');
-      } finally {
-        btn.disabled = false;
-      }
+      LMI.withButtonLoading(document.getElementById('ovSaveBtn'), 'กำลังบันทึกโควตา...', async function () {
+        try {
+          var customRaw = document.getElementById('ovCustomDays').value.trim();
+          await LMI.Api.callGas('saveQuotaOverride', {
+            emp_id: document.getElementById('ovEmpSelect').value,
+            leave_year: Number(document.getElementById('ovYearInput').value),
+            type_code: document.getElementById('ovTypeSelect').value,
+            custom_quota_days: customRaw === '' ? '' : Number(customRaw),
+            carried_over_days: Number(document.getElementById('ovCarryDays').value || 0),
+            note: document.getElementById('ovNoteInput').value.trim()
+          });
+          LMI.toast('บันทึกโควตาเฉพาะบุคคลเรียบร้อยแล้ว', 'success');
+          await LMI.App.refreshData(true);
+        } catch (err) {
+          LMI.toast(err.message || 'บันทึกโควตาไม่สำเร็จ', 'error');
+        }
+      });
     });
   }
 

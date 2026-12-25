@@ -15,8 +15,16 @@
     isSyncing: false,
     isDirty: false,
     dirtySinceMs: 0,
-    remoteVersion: ''
+    remoteVersion: '',
+    inFlight: 0
   };
+
+  function setBusyDelta(delta, action) {
+    if (action === 'heartbeat') return;
+    syncState.inFlight = Math.max(0, syncState.inFlight + delta);
+    var bar = document.getElementById('globalBusyBar');
+    if (bar) bar.classList.toggle('hidden', syncState.inFlight === 0);
+  }
 
   function getApiUrl() {
     var saved = (localStorage.getItem(LMI.CONFIG.STORAGE_KEYS.API_URL) || '').trim();
@@ -96,6 +104,7 @@
     var controller = new AbortController();
     var timer = setTimeout(function () { controller.abort(); }, options.timeoutMs || LMI.CONFIG.REQUEST_TIMEOUT_MS);
     var reqId = options.requestId || generateRequestId(action.slice(0, 4).toUpperCase());
+    setBusyDelta(1, action);
 
     try {
       var res = await fetch(url, {
@@ -146,6 +155,8 @@
       syncState.lastError = 'ERR_NETWORK';
       renderSyncPill();
       throw { code: 'ERR_NETWORK', message: 'ไม่สามารถเชื่อมต่ออินเทอร์เน็ตหรือเซิร์ฟเวอร์ GAS ได้' };
+    } finally {
+      setBusyDelta(-1, action);
     }
   }
 

@@ -252,24 +252,22 @@
 
     var pad = LMI.Calc.createSignaturePad(document.getElementById('profileSigCanvas'));
     document.getElementById('clearProfileSigBtn').addEventListener('click', function () { pad.clear(); });
-    document.getElementById('saveProfileSigBtn').addEventListener('click', async function () {
+    document.getElementById('saveProfileSigBtn').addEventListener('click', function () {
       if (pad.isEmpty()) {
         LMI.toast('กรุณาเซ็นชื่อในกรอบก่อนบันทึก', 'warn');
         return;
       }
-      var btn = document.getElementById('saveProfileSigBtn');
-      btn.disabled = true;
-      try {
-        var res = await LMI.Api.callGas('saveUserSignature', { signatureDataUrl: pad.toPngDataUrl() });
-        if (LMI.App.state.user) LMI.App.state.user.signature_url = res.data.signature_url;
-        setStoredUser(LMI.App.state.user);
-        LMI.closeModal();
-        LMI.toast('บันทึกลายเซ็นประจำตัวเรียบร้อยแล้ว', 'success');
-      } catch (err) {
-        LMI.toast(err.message || 'บันทึกลายเซ็นไม่สำเร็จ', 'error');
-      } finally {
-        btn.disabled = false;
-      }
+      LMI.withButtonLoading(document.getElementById('saveProfileSigBtn'), 'กำลังบันทึกลายเซ็น...', async function () {
+        try {
+          var res = await LMI.Api.callGas('saveUserSignature', { signatureDataUrl: pad.toPngDataUrl() });
+          if (LMI.App.state.user) LMI.App.state.user.signature_url = res.data.signature_url;
+          setStoredUser(LMI.App.state.user);
+          LMI.closeModal();
+          LMI.toast('บันทึกลายเซ็นประจำตัวเรียบร้อยแล้ว', 'success');
+        } catch (err) {
+          LMI.toast(err.message || 'บันทึกลายเซ็นไม่สำเร็จ', 'error');
+        }
+      });
     });
   }
 
@@ -294,7 +292,7 @@
       'max-w-md'
     );
 
-    document.getElementById('changePwForm').addEventListener('submit', async function (ev) {
+    document.getElementById('changePwForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
       var oldPw = document.getElementById('cpOldPw').value.trim();
       var newPw = document.getElementById('cpNewPw').value.trim();
@@ -303,17 +301,15 @@
         LMI.toast('รหัสผ่านใหม่และการยืนยันไม่ตรงกัน', 'error');
         return;
       }
-      var btn = document.getElementById('cpSubmitBtn');
-      btn.disabled = true;
-      try {
-        await LMI.Api.callGas('changePassword', { currentPassword: oldPw, newPassword: newPw });
-        LMI.closeModal();
-        LMI.toast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว', 'success');
-      } catch (err) {
-        LMI.toast(err.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ', 'error');
-      } finally {
-        btn.disabled = false;
-      }
+      LMI.withButtonLoading(document.getElementById('cpSubmitBtn'), 'กำลังเปลี่ยนรหัสผ่าน...', async function () {
+        try {
+          await LMI.Api.callGas('changePassword', { currentPassword: oldPw, newPassword: newPw });
+          LMI.closeModal();
+          LMI.toast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว', 'success');
+        } catch (err) {
+          LMI.toast(err.message || 'เปลี่ยนรหัสผ่านไม่สำเร็จ', 'error');
+        }
+      });
     });
   }
 

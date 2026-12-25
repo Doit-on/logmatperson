@@ -275,3 +275,33 @@ input[type="email"] {
   gap: 0.5rem;
   max-width: 360px;
 }
+
+/* Global Top Indeterminate Busy Bar (prevents double clicks during GAS calls) */
+.global-busy-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.5px;
+  z-index: 95;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.global-busy-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 40%;
+  background: linear-gradient(90deg, var(--primary), var(--lmi-green), var(--primary));
+  animation: lmiBusySlide 1.15s infinite ease-in-out;
+}
+@keyframes lmiBusySlide {
+  0% { left: -40%; }
+  100% { left: 100%; }
+}
+button[aria-busy="true"] {
+  opacity: 0.78;
+  cursor: wait !important;
+}

@@ -220,24 +220,26 @@
 
     var setForm = document.getElementById('adminSettingsForm');
     if (setForm) {
-      setForm.addEventListener('submit', async function (ev) {
+      setForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
-        var deptsArr = document.getElementById('setDeptsCsv').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-        try {
-          await LMI.Api.callGas('saveSettings', {
-            company_name_th: document.getElementById('setCompanyTh').value.trim(),
-            company_name_en: document.getElementById('setCompanyEn').value.trim(),
-            webapp_public_url: document.getElementById('setPublicUrl').value.trim(),
-            notify_email_enabled: document.getElementById('setNotifyEmail').value === 'TRUE',
-            saturday_is_working: document.getElementById('setSatWorking').value === 'TRUE',
-            work_hours_per_day: Number(document.getElementById('setWorkHours').value || 8),
-            work_start_time: document.getElementById('setWorkStart').value,
-            work_end_time: document.getElementById('setWorkEnd').value,
-            departments_json: JSON.stringify(deptsArr)
-          });
-          LMI.toast('บันทึกการตั้งค่าองค์กรและวันทำงานเรียบร้อยแล้ว', 'success');
-          await LMI.App.refreshData(true);
-        } catch (err) { LMI.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); }
+        LMI.withButtonLoading(setForm, 'กำลังบันทึกการตั้งค่า...', async function () {
+          var deptsArr = document.getElementById('setDeptsCsv').value.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+          try {
+            await LMI.Api.callGas('saveSettings', {
+              company_name_th: document.getElementById('setCompanyTh').value.trim(),
+              company_name_en: document.getElementById('setCompanyEn').value.trim(),
+              webapp_public_url: document.getElementById('setPublicUrl').value.trim(),
+              notify_email_enabled: document.getElementById('setNotifyEmail').value === 'TRUE',
+              saturday_is_working: document.getElementById('setSatWorking').value === 'TRUE',
+              work_hours_per_day: Number(document.getElementById('setWorkHours').value || 8),
+              work_start_time: document.getElementById('setWorkStart').value,
+              work_end_time: document.getElementById('setWorkEnd').value,
+              departments_json: JSON.stringify(deptsArr)
+            });
+            LMI.toast('บันทึกการตั้งค่าองค์กรและวันทำงานเรียบร้อยแล้ว', 'success');
+            await LMI.App.refreshData(true);
+          } catch (err) { LMI.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); }
+        });
       });
     }
 
@@ -252,33 +254,37 @@
 
     var holForm = document.getElementById('addHolidayForm');
     if (holForm) {
-      holForm.addEventListener('submit', async function (ev) {
+      holForm.addEventListener('submit', function (ev) {
         ev.preventDefault();
-        try {
-          await LMI.Api.callGas('saveHoliday', {
-            holiday_date: document.getElementById('holDateInput').value,
-            holiday_name: document.getElementById('holNameInput').value.trim(),
-            is_active: true
-          });
-          LMI.toast('เพิ่มวันหยุดเรียบร้อยแล้ว', 'success');
-          await LMI.App.refreshData(true);
-        } catch (err) { LMI.toast(err.message || 'บันทึกวันหยุดไม่สำเร็จ', 'error'); }
+        LMI.withButtonLoading(holForm, 'กำลังบันทึกวันหยุด...', async function () {
+          try {
+            await LMI.Api.callGas('saveHoliday', {
+              holiday_date: document.getElementById('holDateInput').value,
+              holiday_name: document.getElementById('holNameInput').value.trim(),
+              is_active: true
+            });
+            LMI.toast('เพิ่มวันหยุดเรียบร้อยแล้ว', 'success');
+            await LMI.App.refreshData(true);
+          } catch (err) { LMI.toast(err.message || 'บันทึกวันหยุดไม่สำเร็จ', 'error'); }
+        });
       });
     }
 
     document.querySelectorAll('[data-del-hol]').forEach(function (btn) {
-      btn.addEventListener('click', async function () {
+      btn.addEventListener('click', function () {
         if (!confirm('ปิดใช้งานวันหยุด ' + btn.getAttribute('data-hol-name') + ' ใช่หรือไม่?')) return;
-        try {
-          await LMI.Api.callGas('saveHoliday', {
-            holiday_id: btn.getAttribute('data-del-hol'),
-            holiday_date: btn.getAttribute('data-hol-date'),
-            holiday_name: btn.getAttribute('data-hol-name'),
-            is_active: false
-          });
-          LMI.toast('อัปเดตวันหยุดเรียบร้อยแล้ว', 'success');
-          await LMI.App.refreshData(true);
-        } catch (err) { LMI.toast(err.message || 'ดำเนินการไม่สำเร็จ', 'error'); }
+        LMI.withButtonLoading(btn, 'กำลังปิด...', async function () {
+          try {
+            await LMI.Api.callGas('saveHoliday', {
+              holiday_id: btn.getAttribute('data-del-hol'),
+              holiday_date: btn.getAttribute('data-hol-date'),
+              holiday_name: btn.getAttribute('data-hol-name'),
+              is_active: false
+            });
+            LMI.toast('อัปเดตวันหยุดเรียบร้อยแล้ว', 'success');
+            await LMI.App.refreshData(true);
+          } catch (err) { LMI.toast(err.message || 'ดำเนินการไม่สำเร็จ', 'error'); }
+        });
       });
     });
 
@@ -300,12 +306,14 @@
       });
     });
     document.querySelectorAll('[data-unlock-emp]').forEach(function (btn) {
-      btn.addEventListener('click', async function () {
+      btn.addEventListener('click', function () {
         var uname = btn.getAttribute('data-unlock-emp');
-        try {
-          await LMI.Api.callGas('unlockUser', { username: uname });
-          LMI.toast('ปลดล็อกบัญชี ' + uname + ' เรียบร้อยแล้ว', 'success');
-        } catch (err) { LMI.toast(err.message || 'ปลดล็อกไม่สำเร็จ', 'error'); }
+        LMI.withButtonLoading(btn, 'กำลังปลดล็อก...', async function () {
+          try {
+            await LMI.Api.callGas('unlockUser', { username: uname });
+            LMI.toast('ปลดล็อกบัญชี ' + uname + ' เรียบร้อยแล้ว', 'success');
+          } catch (err) { LMI.toast(err.message || 'ปลดล็อกไม่สำเร็จ', 'error'); }
+        });
       });
     });
   }
@@ -335,23 +343,26 @@
       'max-w-md'
     );
 
-    document.getElementById('ltEditForm').addEventListener('submit', async function (ev) {
+    var ltForm = document.getElementById('ltEditForm');
+    ltForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      try {
-        await LMI.Api.callGas('saveLeaveType', {
-          type_code: document.getElementById('ltCode').value.trim(),
-          type_name_th: document.getElementById('ltName').value.trim(),
-          default_quota_days: Number(document.getElementById('ltQuota').value),
-          require_doc_after_days: Number(document.getElementById('ltReqDoc').value || 0),
-          is_active: document.getElementById('ltActive').checked,
-          count_weekends: document.getElementById('ltCountWk').checked,
-          color_hex: d.color_hex || '#264336',
-          sort_order: d.sort_order || 8
-        });
-        LMI.closeModal();
-        LMI.toast('บันทึกประเภทการลาแล้ว', 'success');
-        await LMI.App.refreshData(true);
-      } catch (err) { LMI.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); }
+      LMI.withButtonLoading(ltForm, 'กำลังบันทึก...', async function () {
+        try {
+          await LMI.Api.callGas('saveLeaveType', {
+            type_code: document.getElementById('ltCode').value.trim(),
+            type_name_th: document.getElementById('ltName').value.trim(),
+            default_quota_days: Number(document.getElementById('ltQuota').value),
+            require_doc_after_days: Number(document.getElementById('ltReqDoc').value || 0),
+            is_active: document.getElementById('ltActive').checked,
+            count_weekends: document.getElementById('ltCountWk').checked,
+            color_hex: d.color_hex || '#264336',
+            sort_order: d.sort_order || 8
+          });
+          LMI.closeModal();
+          LMI.toast('บันทึกประเภทการลาแล้ว', 'success');
+          await LMI.App.refreshData(true);
+        } catch (err) { LMI.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); }
+      });
     });
   }
 
@@ -391,25 +402,28 @@
       'max-w-lg'
     );
 
-    document.getElementById('empEditForm').addEventListener('submit', async function (ev) {
+    var empForm = document.getElementById('empEditForm');
+    empForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
-      try {
-        await LMI.Api.callGas('saveEmployee', {
-          emp_id: document.getElementById('emId').value.trim(),
-          username: document.getElementById('emUser').value.trim(),
-          full_name: document.getElementById('emFull').value.trim(),
-          department: document.getElementById('emDept').value,
-          position: document.getElementById('emPos').value.trim(),
-          role: document.getElementById('emRole').value,
-          email: document.getElementById('emEmail').value.trim(),
-          is_admin: document.getElementById('emIsAdmin').checked,
-          reset_password: document.getElementById('emResetPw').value.trim(),
-          status: 'ACTIVE'
-        });
-        LMI.closeModal();
-        LMI.toast('บันทึกข้อมูลพนักงานเรียบร้อยแล้ว', 'success');
-        await LMI.App.refreshData(true);
-      } catch (err) { LMI.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); }
+      LMI.withButtonLoading(empForm, 'กำลังบันทึกพนักงาน...', async function () {
+        try {
+          await LMI.Api.callGas('saveEmployee', {
+            emp_id: document.getElementById('emId').value.trim(),
+            username: document.getElementById('emUser').value.trim(),
+            full_name: document.getElementById('emFull').value.trim(),
+            department: document.getElementById('emDept').value,
+            position: document.getElementById('emPos').value.trim(),
+            role: document.getElementById('emRole').value,
+            email: document.getElementById('emEmail').value.trim(),
+            is_admin: document.getElementById('emIsAdmin').checked,
+            reset_password: document.getElementById('emResetPw').value.trim(),
+            status: 'ACTIVE'
+          });
+          LMI.closeModal();
+          LMI.toast('บันทึกข้อมูลพนักงานเรียบร้อยแล้ว', 'success');
+          await LMI.App.refreshData(true);
+        } catch (err) { LMI.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); }
+      });
     });
   }
 

@@ -157,7 +157,7 @@
       btn.addEventListener('click', function () { openA4Preview(btn.getAttribute('data-a4-req')); });
     });
     document.querySelectorAll('[data-softdel-req]').forEach(function (btn) {
-      btn.addEventListener('click', function () { softDeleteRequest(btn.getAttribute('data-softdel-req')); });
+      btn.addEventListener('click', function () { softDeleteRequest(btn.getAttribute('data-softdel-req'), btn); });
     });
     document.querySelectorAll('[data-view-att]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -204,45 +204,50 @@
     var pad = LMI.Calc.createSignaturePad(document.getElementById('decSigCanvas'));
     document.getElementById('clearDecSigBtn').addEventListener('click', function () { pad.clear(); });
 
-    async function submitDecision(decisionType) {
+    async function submitDecision(decisionType, triggerBtn) {
       var note = document.getElementById('decNoteInput').value.trim();
       if (decisionType === 'REJECT' && !note) {
         LMI.toast('กรุณาระบุเหตุผลประกอบการไม่อนุมัติ', 'warn');
         return;
       }
       var sigData = !pad.isEmpty() ? pad.toPngDataUrl() : '';
-      try {
-        var res = await LMI.Api.callGas('decideLeave', {
-          request_id: req.request_id,
-          decision: decisionType,
-          approver_note: note,
-          signatureDataUrl: sigData
-        });
-        LMI.closeModal();
-        LMI.toast(res.message || 'บันทึกผลการอนุมัติแล้ว', 'success');
-        await LMI.App.refreshData(true);
-      } catch (err) {
-        LMI.toast(err.message || 'ไม่สามารถบันทึกผลได้', 'error');
-      }
+      var busyTxt = decisionType === 'APPROVE' ? 'กำลังอนุมัติ...' : (decisionType === 'REJECT' ? 'กำลังบันทึก...' : 'กำลังอนุมัติยกเลิก...');
+      await LMI.withButtonLoading(triggerBtn, busyTxt, async function () {
+        try {
+          var res = await LMI.Api.callGas('decideLeave', {
+            request_id: req.request_id,
+            decision: decisionType,
+            approver_note: note,
+            signatureDataUrl: sigData
+          });
+          LMI.closeModal();
+          LMI.toast(res.message || 'บันทึกผลการอนุมัติแล้ว', 'success');
+          await LMI.App.refreshData(true);
+        } catch (err) {
+          LMI.toast(err.message || 'ไม่สามารถบันทึกผลได้', 'error');
+        }
+      });
     }
 
     var apvBtn = document.getElementById('btnApproveLeave');
     var rejBtn = document.getElementById('btnRejectLeave');
     var canBtn = document.getElementById('btnApproveCancel');
-    if (apvBtn) apvBtn.addEventListener('click', function () { submitDecision('APPROVE'); });
-    if (rejBtn) rejBtn.addEventListener('click', function () { submitDecision('REJECT'); });
-    if (canBtn) canBtn.addEventListener('click', function () { submitDecision('APPROVE_CANCEL'); });
+    if (apvBtn) apvBtn.addEventListener('click', function () { submitDecision('APPROVE', apvBtn); });
+    if (rejBtn) rejBtn.addEventListener('click', function () { submitDecision('REJECT', rejBtn); });
+    if (canBtn) canBtn.addEventListener('click', function () { submitDecision('APPROVE_CANCEL', canBtn); });
   }
 
-  async function softDeleteRequest(reqId) {
+  async function softDeleteRequest(reqId, triggerBtn) {
     if (!confirm('ยืนยันย้ายใบลาเลขที่ ' + reqId + ' ลงถังขยะ (Soft-Delete)?\n(ข้อมูลยังคงถูกเก็บประวัติเพื่อตรวจสอบย้อนหลังตามมาตรฐาน)')) return;
-    try {
-      var res = await LMI.Api.callGas('cancelLeave', { request_id: reqId, mode: 'SOFT_DELETE' });
-      LMI.toast(res.message || 'ลบรายการแบบ Soft-Delete แล้ว', 'success');
-      await LMI.App.refreshData(true);
-    } catch (err) {
-      LMI.toast(err.message || 'ไม่สามารถลบรายการได้', 'error');
-    }
+    await LMI.withButtonLoading(triggerBtn, 'กำลังลบ...', async function () {
+      try {
+        var res = await LMI.Api.callGas('cancelLeave', { request_id: reqId, mode: 'SOFT_DELETE' });
+        LMI.toast(res.message || 'ลบรายการแบบ Soft-Delete แล้ว', 'success');
+        await LMI.App.refreshData(true);
+      } catch (err) {
+        LMI.toast(err.message || 'ไม่สามารถลบรายการได้', 'error');
+      }
+    });
   }
 
   /**

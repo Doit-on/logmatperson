@@ -446,18 +446,16 @@
           return;
         }
         var btn = document.getElementById('impCommitBulkBtn');
-        btn.disabled = true;
-        btn.textContent = 'กำลังบันทึก...';
-        try {
-          var res = await LMI.Api.callGas('saveHolidaysBulk', { items: selected });
-          LMI.closeModal();
-          LMI.toast(res.message || 'นำเข้าวันหยุดเรียบร้อยแล้ว', 'success');
-          await LMI.App.refreshData(true);
-        } catch (err) {
-          LMI.toast(err.message || 'บันทึกวันหยุดไม่สำเร็จ', 'error');
-          btn.disabled = false;
-          btn.textContent = '💾 บันทึกวันหยุดที่เลือกทั้งหมด';
-        }
+        await LMI.withButtonLoading(btn, 'กำลังบันทึกวันหยุด...', async function () {
+          try {
+            var res = await LMI.Api.callGas('saveHolidaysBulk', { items: selected });
+            LMI.closeModal();
+            LMI.toast(res.message || 'นำเข้าวันหยุดเรียบร้อยแล้ว', 'success');
+            await LMI.App.refreshData(true);
+          } catch (err) {
+            LMI.toast(err.message || 'บันทึกวันหยุดไม่สำเร็จ', 'error');
+          }
+        });
       });
     }
 

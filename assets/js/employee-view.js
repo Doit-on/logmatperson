@@ -393,7 +393,7 @@
       btn.addEventListener('click', function () { loadRequestIntoForm(btn.getAttribute('data-edit-req')); });
     });
     document.querySelectorAll('[data-cancel-req]').forEach(function (btn) {
-      btn.addEventListener('click', function () { cancelMyRequest(btn.getAttribute('data-cancel-req')); });
+      btn.addEventListener('click', function () { cancelMyRequest(btn.getAttribute('data-cancel-req'), btn); });
     });
     document.querySelectorAll('[data-print-req]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -473,15 +473,17 @@
     }
   }
 
-  async function cancelMyRequest(reqId) {
+  async function cancelMyRequest(reqId, triggerBtn) {
     if (!confirm('ยืนยันการยกเลิกใบลาเลขที่ ' + reqId + ' ใช่หรือไม่?')) return;
-    try {
-      var res = await LMI.Api.callGas('cancelLeave', { request_id: reqId, mode: 'CANCEL' });
-      LMI.toast(res.message || 'ดำเนินการเรียบร้อยแล้ว', 'success');
-      await LMI.App.refreshData(true);
-    } catch (err) {
-      LMI.toast(err.message || 'ไม่สามารถยกเลิกได้', 'error');
-    }
+    await LMI.withButtonLoading(triggerBtn, 'กำลังยกเลิก...', async function () {
+      try {
+        var res = await LMI.Api.callGas('cancelLeave', { request_id: reqId, mode: 'CANCEL' });
+        LMI.toast(res.message || 'ดำเนินการเรียบร้อยแล้ว', 'success');
+        await LMI.App.refreshData(true);
+      } catch (err) {
+        LMI.toast(err.message || 'ไม่สามารถยกเลิกได้', 'error');
+      }
+    });
   }
 
   LMI.EmployeeView = { render: renderEmployeeView };
