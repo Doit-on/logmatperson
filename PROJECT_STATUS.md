@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.3.1 (2026-12-26)`
+- **Current Version:** `v1.3.2 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`) — Restricted (Owner Only)
 
@@ -50,6 +50,8 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.3.2 (2026-12-26)`**:
+  - RCA & Fix: แก้บั๊กเวลาเข้า-ออกงานเด้งกลับค่าเริ่มต้นใน `gas/DbService.gs` (`TEXT_FORCE_FIELDS.setting_value = true` + `getAppSettingsMap()` ใช้ `getDisplayValues()`) ป้องกัน Google Sheets แปลงเวลาเป็น `Date(1899-12-30)` และอัปเดตหน้าพนักงาน (`employee-view.js`) ให้ดึงเวลาเข้า-ออกงานจริงจาก `App_Settings`
 - **`v1.3.1 (2026-12-26)`**:
   - อัปเดต `gas/HolidayOcrService.gs` ตามการยืนยัน Free Tier ของผู้ใช้ ให้รองรับ Google AI Studio Authorization Key (`AQ.`, มาตรฐานใหม่ พ.ค. 2026+) ร่วมกับ `AIza...` และเปลี่ยนมาส่งผ่าน Header `x-goog-api-key` แทน URL query parameter
 - **`v1.3.0 (2026-12-26)`**:

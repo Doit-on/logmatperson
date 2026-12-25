@@ -59,6 +59,12 @@
         return '<option value="' + LMI.escHtml(lt.type_code) + '">' + LMI.escHtml(lt.type_name_th) + ' (โควตา ' + LMI.fmtNum(lt.default_quota_days) + ' วัน)</option>';
       }).join('');
 
+    var cfgSet = st.settings || {};
+    var padT = function (v, fb) { var m = /^(\d{1,2}):(\d{2})/.exec(String(v || '')); return m ? ('0' + m[1]).slice(-2) + ':' + m[2] : fb; };
+    var wStart = padT(cfgSet.work_start_time, '08:30');
+    var wEnd = padT(cfgSet.work_end_time, '17:30');
+    var lStart = padT(cfgSet.lunch_start_time, '12:00');
+    var lEnd = padT(cfgSet.lunch_end_time, '13:00');
     var workModeBadge = satWorking
       ? '<span class="px-2.5 py-1 rounded-full text-xs font-semibold pill-sage">วันทำงานปกติ: จันทร์–เสาร์ (หยุดอาทิตย์)</span>'
       : '<span class="px-2.5 py-1 rounded-full text-xs font-semibold pill-peach">วันทำงานปกติ: จันทร์–ศุกร์ (หยุดเสาร์–อาทิตย์)</span>';
@@ -90,8 +96,8 @@
                 '<label class="block text-sm font-semibold mb-1" for="lvDurationMode">รูปแบบช่วงเวลา *</label>' +
                 '<select id="lvDurationMode" class="lmi-input">' +
                   '<option value="FULL">เต็มวัน (1.0 วัน/วันทำการ)</option>' +
-                  '<option value="HALF_AM">ครึ่งวันเช้า (08:30–12:00 / 0.5 วัน)</option>' +
-                  '<option value="HALF_PM">ครึ่งวันบ่าย (13:00–17:30 / 0.5 วัน)</option>' +
+                  '<option value="HALF_AM">ครึ่งวันเช้า (' + wStart + '–' + lStart + ' / 0.5 วัน)</option>' +
+                  '<option value="HALF_PM">ครึ่งวันบ่าย (' + lEnd + '–' + wEnd + ' / 0.5 วัน)</option>' +
                   '<option value="HOURS">ลาแบบรายชั่วโมง (ระบุเวลา/จำนวนชั่วโมง)</option>' +
                 '</select>' +
               '</div>' +
@@ -104,11 +110,11 @@
               '<div id="hourlyFieldsBox" class="hidden p-3 rounded-xl bg-[var(--sidebar)] space-y-2">' +
                 '<div class="grid grid-cols-2 gap-2">' +
                   '<div><label class="block text-xs font-semibold mb-1" for="lvStartTime">เวลาเริ่ม</label>' +
-                  '<input type="time" id="lvStartTime" class="lmi-input" value="08:30" /></div>' +
+                  '<input type="time" id="lvStartTime" class="lmi-input" value="' + wStart + '" /></div>' +
                   '<div><label class="block text-xs font-semibold mb-1" for="lvEndTime">เวลาสิ้นสุด</label>' +
-                  '<input type="time" id="lvEndTime" class="lmi-input" value="10:30" /></div>' +
+                  '<input type="time" id="lvEndTime" class="lmi-input" value="' + lStart + '" /></div>' +
                 '</div>' +
-                '<div><label class="block text-xs font-semibold mb-1" for="lvHoursCount">จำนวนชั่วโมงสุทธิ (หักพักเที่ยง 12:00–13:00 อัตโนมัติ)</label>' +
+                '<div><label class="block text-xs font-semibold mb-1" for="lvHoursCount">จำนวนชั่วโมงสุทธิ (หักพักเที่ยง ' + lStart + '–' + lEnd + ' อัตโนมัติ)</label>' +
                 '<input type="number" id="lvHoursCount" class="lmi-input font-mono-num" step="0.5" min="0.5" max="8" value="2" /></div>' +
               '</div>' +
 

@@ -14,7 +14,7 @@ var TEXT_FORCE_FIELDS = {
   holiday_date: true,
   start_time: true,
   end_time: true,
-  setting_value: false
+  setting_value: true
 };
 
 /**
@@ -151,14 +151,27 @@ function updateRecordByKey(sheetName, keyCol, keyVal, patchObj) {
 }
 
 /**
- * Reads App_Settings tab into a plain key-value object.
+ * Reads App_Settings tab into a plain key-value object using getDisplayValues()
+ * so time strings like 08:00 / 16:30 are NEVER mangled into 1899-12-30 Date objects.
  */
 function getAppSettingsMap() {
-  var rows = getAllRecords('App_Settings');
+  var ss = getMasterSpreadsheet();
+  var sheet = ss.getSheetByName('App_Settings');
+  if (!sheet) return {};
+  var lastRow = sheet.getLastRow();
+  var lastCol = sheet.getLastColumn();
+  if (lastRow < 2 || lastCol < 2) return {};
+
+  var displayRows = sheet.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+  var headers = displayRows[0].map(function (h) { return String(h || '').trim(); });
+  var keyIdx = headers.indexOf('setting_key');
+  var valIdx = headers.indexOf('setting_value');
+  if (keyIdx === -1 || valIdx === -1) return {};
+
   var map = {};
-  for (var i = 0; i < rows.length; i++) {
-    var k = String(rows[i].setting_key || '').trim();
-    if (k) map[k] = String(rows[i].setting_value === undefined ? '' : rows[i].setting_value).replace(/^'/, '');
+  for (var i = 1; i < displayRows.length; i++) {
+    var k = String(displayRows[i][keyIdx] || '').trim();
+    if (k) map[k] = String(displayRows[i][valIdx] || '').replace(/^'/, '').trim();
   }
   return map;
 }
