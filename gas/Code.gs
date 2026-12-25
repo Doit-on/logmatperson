@@ -109,6 +109,10 @@ function doPost(e) {
         return handleSaveSettings(actor, payload);
       case 'saveHoliday':
         return handleSaveHoliday(actor, payload);
+      case 'saveHolidaysBulk':
+        return handleSaveHolidaysBulk(actor, payload);
+      case 'parseHolidayPhoto':
+        return handleParseHolidayPhoto(actor, payload);
       case 'saveLeaveType':
         return handleSaveLeaveType(actor, payload);
       case 'saveEmployee':

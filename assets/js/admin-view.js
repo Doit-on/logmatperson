@@ -136,16 +136,26 @@
     }).join('');
 
     return (
-      '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">' +
-        '<form id="addHolidayForm" class="lg:col-span-4 lmi-card p-5 space-y-3 h-fit">' +
-          '<h3 class="text-base font-bold m-0">➕ เพิ่มวันหยุดบริษัท / เสาร์หยุดพิเศษ</h3>' +
-          '<div><label class="block text-xs font-semibold mb-1">วันที่หยุด *</label><input type="date" id="holDateInput" class="lmi-input" required /></div>' +
-          '<div><label class="block text-xs font-semibold mb-1">ชื่อวันหยุด *</label><input type="text" id="holNameInput" class="lmi-input" placeholder="เช่น วันเสาร์หยุดประจำเดือน / วันสงกรานต์" required /></div>' +
-          '<button type="submit" class="lmi-btn-primary w-full">บันทึกวันหยุด</button>' +
-        '</form>' +
-        '<div class="lg:col-span-8 lmi-card p-5 overflow-x-auto">' +
-          '<h3 class="text-base font-bold m-0 mb-3">รายการวันหยุดที่เปิดใช้งาน (' + holidays.length + ' วัน)</h3>' +
-          '<table class="w-full text-left border-collapse"><tbody>' + (rows || '<tr><td class="p-4 text-center text-sm text-[var(--muted)]">ยังไม่มีวันหยุด</td></tr>') + '</tbody></table>' +
+      '<div class="space-y-4">' +
+        '<div class="lmi-card p-4 flex flex-wrap items-center justify-between gap-2 bg-[var(--sidebar)]">' +
+          '<div><div class="font-bold text-sm">⚡ เครื่องมือนำเข้าวันหยุดประจำปีแบบครั้งเดียว</div>' +
+          '<div class="text-xs text-[var(--muted)]">ดึงวันหยุดราชการไทยประจำปีเป็นค่าตั้งต้น หรืออัปโหลดไฟล์ Excel / Word (.docx) / ภาพถ่ายประกาศวันหยุด</div></div>' +
+          '<div class="flex flex-wrap gap-2">' +
+            '<button type="button" id="openPresetHolidaysBtn" class="lmi-btn-primary !text-xs">📅 โหลดวันหยุดราชการประจำปี</button>' +
+            '<button type="button" id="openImportHolidaysBtn" class="lmi-btn-secondary !text-xs">📥 นำเข้าจาก Excel / Word / ภาพถ่าย</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">' +
+          '<form id="addHolidayForm" class="lg:col-span-4 lmi-card p-5 space-y-3 h-fit">' +
+            '<h3 class="text-base font-bold m-0">➕ เพิ่มวันหยุดบริษัท / เสาร์หยุดพิเศษ</h3>' +
+            '<div><label class="block text-xs font-semibold mb-1">วันที่หยุด *</label><input type="date" id="holDateInput" class="lmi-input" required /></div>' +
+            '<div><label class="block text-xs font-semibold mb-1">ชื่อวันหยุด *</label><input type="text" id="holNameInput" class="lmi-input" placeholder="เช่น วันเสาร์หยุดประจำเดือน / วันสงกรานต์" required /></div>' +
+            '<button type="submit" class="lmi-btn-primary w-full">บันทึกวันหยุด</button>' +
+          '</form>' +
+          '<div class="lg:col-span-8 lmi-card p-5 overflow-x-auto">' +
+            '<h3 class="text-base font-bold m-0 mb-3">รายการวันหยุดที่เปิดใช้งาน (' + holidays.length + ' วัน)</h3>' +
+            '<table class="w-full text-left border-collapse"><tbody>' + (rows || '<tr><td class="p-4 text-center text-sm text-[var(--muted)]">ยังไม่มีวันหยุด</td></tr>') + '</tbody></table>' +
+          '</div>' +
         '</div>' +
       '</div>'
     );
@@ -230,6 +240,15 @@
         } catch (err) { LMI.toast(err.message || 'บันทึกไม่สำเร็จ', 'error'); }
       });
     }
+
+    var presetHolBtn = document.getElementById('openPresetHolidaysBtn');
+    if (presetHolBtn) presetHolBtn.addEventListener('click', function () {
+      if (LMI.HolidayImporter) LMI.HolidayImporter.openModal('PRESET', LMI.App.state.year);
+    });
+    var importHolBtn = document.getElementById('openImportHolidaysBtn');
+    if (importHolBtn) importHolBtn.addEventListener('click', function () {
+      if (LMI.HolidayImporter) LMI.HolidayImporter.openModal('IMPORT', LMI.App.state.year);
+    });
 
     var holForm = document.getElementById('addHolidayForm');
     if (holForm) {

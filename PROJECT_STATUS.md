@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.2.0 (2026-12-26)`
+- **Current Version:** `v1.3.0 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`) — Restricted (Owner Only)
 
@@ -25,8 +25,8 @@
 
 ### First-Time GAS Setup (5 Minutes)
 1. เปิด Google Sheet **Logmat Personel** → เมนู **Extensions (ส่วนขยาย) → Apps Script**
-2. สร้างไฟล์ `.gs` ทั้ง 11 ไฟล์ในโปรเจกต์ Apps Script และคัดลอกโค้ดจากโฟลเดอร์ `gas/`:
-   - `Config.gs`, `SecurityService.gs`, `AuthService.gs`, `DbService.gs`, `LeaveCalcService.gs`, `LeaveService.gs`, `AdminService.gs`, `FileProxyService.gs`, `NotifyService.gs`, `Triggers.gs`, `Code.gs`
+2. สร้างไฟล์ `.gs` ทั้ง 12 ไฟล์ในโปรเจกต์ Apps Script และคัดลอกโค้ดจากโฟลเดอร์ `gas/`:
+   - `Config.gs`, `SecurityService.gs`, `AuthService.gs`, `DbService.gs`, `LeaveCalcService.gs`, `LeaveService.gs`, `AdminService.gs`, `FileProxyService.gs`, `NotifyService.gs`, `HolidayOcrService.gs`, `Triggers.gs`, `Code.gs`
 3. ตั้งค่า **Script Properties** (ในเมนู Project Settings → Script Properties หรือรันฟังก์ชัน `configureScriptProperties` ครั้งเดียว):
    - `MASTER_SHEET_ID` = `1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`
    - `WORKSPACE_FOLDER_ID` = `1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`
@@ -50,6 +50,9 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.3.0 (2026-12-26)`**:
+  - เพิ่ม **รายงานผู้บริหาร & วิเคราะห์พฤติกรรมการลา** (`assets/js/executive-report.js`) + ตัวเลือกช่วงเวลา **รายเดือน (1 เดือน) / รายไตรมาส (Q1–Q4) / รายปี** ใน `reports-view.js` พร้อม 5 เกณฑ์คัดกรอง HR (Quota Burn, Bradford Factor, Adjacent-Holiday, Short-Notice, Health Alert), กราฟแนวโน้ม 12 เดือน, พิมพ์ A4 และ Excel 4 ชีต
+  - เพิ่ม **โหลดวันหยุดราชการไทยประจำปี + นำเข้าวันหยุดแบบชุด** (`assets/js/holiday-importer.js`, `gas/HolidayOcrService.gs`, `saveHolidaysBulk` ใน `gas/AdminService.gs`) รองรับ Excel (`.xlsx`/`.csv`), Word (`.docx`), ภาพถ่ายประกาศวันหยุด (Zero-Billing Guard รับเฉพาะ `AIza...` ฟรี + โหมดวางข้อความ/เทียบภาพ 100% ฟรี)
 - **`v1.2.0 (2026-12-26)`**:
   - เพิ่มเมนู **`📊 รายงาน & ส่งออก`** (`assets/js/reports-view.js`) แยกเฉพาะที่ Sidebar รองรับ 3 รายงานทางการ (*สรุปรายบุคคล Matrix*, *สรุปตามแผนก*, *รายละเอียดใบลา*), กรองปี พ.ศ./เดือน/แผนก/สถานะ, พิมพ์/PDF A4 (Landscape & Portrait + 4 ช่องลงนาม), ส่งออก Excel `.xlsx` 3 ชีต, และ CSV UTF-8 BOM *(ไม่ต้องแก้ GAS Backend)*
 - **`v1.1.0 (2026-12-26)`**:

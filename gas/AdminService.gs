@@ -97,6 +97,84 @@ function handleSaveHoliday(actor, payload) {
 }
 
 /**
+ * Batch-saves multiple Company Holidays in ONE fast LockService write ([GAS-QUOTA-BATCH]).
+ * Deduplicates by holiday_date so re-importing never creates duplicate dates.
+ */
+function handleSaveHolidaysBulk(actor, payload) {
+  requireAdminPrivilege(actor, 'saveHolidaysBulk');
+  var items = (payload && Array.isArray(payload.items)) ? payload.items : [];
+  if (items.length === 0) {
+    return buildJsonOutput(false, 'ERR_VALIDATION', 'ไม่มีรายการวันหยุดที่ต้องการบันทึก', null);
+  }
+  if (items.length > 60) {
+    return buildJsonOutput(false, 'ERR_VALIDATION', 'นำเข้าได้สูงสุดครั้งละ 60 รายการ', null);
+  }
+
+  var cleanItems = [];
+  var seenInput = {};
+  for (var i = 0; i < items.length; i++) {
+    var dStr = String((items[i] && items[i].holiday_date) || '').trim();
+    var nStr = String((items[i] && items[i].holiday_name) || '').trim().slice(0, 140);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dStr) || !nStr) continue;
+    if (seenInput[dStr]) continue;
+    seenInput[dStr] = true;
+    cleanItems.push({ holiday_date: dStr, holiday_name: nStr });
+  }
+  if (cleanItems.length === 0) {
+    return buildJsonOutput(false, 'ERR_VALIDATION', 'ไม่พบรายการวันที่ถูกต้อง (ต้องเป็น YYYY-MM-DD)', null);
+  }
+
+  var nowIso = nowBangkokIso();
+  var summary = withFastLock(function () {
+    var ss = getMasterSpreadsheet();
+    var sheet = ss.getSheetByName('Company_Holidays');
+    if (!sheet) throw new Error('ERR_SCHEMA_MISSING: ไม่พบแท็บ Company_Holidays');
+
+    var existing = getAllRecords('Company_Holidays');
+    var existingDateMap = {};
+    for (var e = 0; e < existing.length; e++) {
+      var ed = String(existing[e].holiday_date || '').replace(/^'/, '').trim();
+      if (ed && String(existing[e].is_active).toUpperCase() !== 'FALSE') {
+        existingDateMap[ed] = existing[e];
+      }
+    }
+
+    var toAppend = [];
+    var skipped = 0;
+    var baseTs = Date.now();
+    for (var k = 0; k < cleanItems.length; k++) {
+      var item = cleanItems[k];
+      if (existingDateMap[item.holiday_date]) {
+        skipped++;
+        continue;
+      }
+      var holId = 'HOL-' + item.holiday_date.slice(0, 4) + '-' + String(baseTs + k).slice(-6);
+      toAppend.push([
+        holId,
+        formatCellForSheet('holiday_date', item.holiday_date),
+        sanitizeSheetCell(item.holiday_name),
+        Number(item.holiday_date.slice(0, 4)),
+        'TRUE',
+        nowIso,
+        nowIso
+      ]);
+    }
+
+    if (toAppend.length > 0) {
+      var startRow = sheet.getLastRow() + 1;
+      sheet.getRange(startRow, 1, toAppend.length, 7).setValues(toAppend);
+    }
+    appendAuditLog(actor, 'BULK_SAVE_HOLIDAYS', 'Company_Holidays', 'BULK',
+      'Added=' + toAppend.length + ', SkippedDuplicate=' + skipped);
+    return { added: toAppend.length, skipped: skipped };
+  });
+
+  return buildJsonOutput(true, 'OK',
+    'นำเข้าวันหยุดสำเร็จ ' + summary.added + ' วัน' + (summary.skipped > 0 ? ' (ข้ามวันที่ซ้ำ ' + summary.skipped + ' วัน)' : ''),
+    summary);
+}
+
+/**
  * Adds, edits, or toggles active status of a Leave Type & Quota.
  */
 function handleSaveLeaveType(actor, payload) {

@@ -14,12 +14,18 @@
     'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
   ];
 
+  var QUARTER_MONTHS = { Q1: ['01', '02', '03'], Q2: ['04', '05', '06'], Q3: ['07', '08', '09'], Q4: ['10', '11', '12'] };
+  var QUARTER_LABELS = { Q1: 'ไตรมาส 1 (ม.ค.–มี.ค.)', Q2: 'ไตรมาส 2 (เม.ย.–มิ.ย.)', Q3: 'ไตรมาส 3 (ก.ค.–ก.ย.)', Q4: 'ไตรมาส 4 (ต.ค.–ธ.ค.)' };
+  var curMonthNum = new Date().getMonth() + 1;
+
   var rptState = {
-    tab: 'MATRIX', // MATRIX | DEPT | DETAIL
+    tab: 'EXEC', // EXEC | MATRIX | DEPT | DETAIL
+    periodMode: 'MONTH', // MONTH | QUARTER | YEAR
     year: new Date().getFullYear(),
-    month: 'ALL',  // ALL | '01'..'12'
+    month: ('0' + curMonthNum).slice(-2),
+    quarter: 'Q' + Math.ceil(curMonthNum / 3),
     department: 'ALL',
-    statusFilter: 'APPROVED' // APPROVED | ACTIVE | ALL_NON_CANCEL
+    statusFilter: 'APPROVED'
   };
 
   function getActiveLeaveTypes() {
@@ -49,7 +55,9 @@
       if (!priv && String(r.emp_id) !== String(user.emp_id)) return false;
       if (rptState.department !== 'ALL' && r.department !== rptState.department) return false;
       if (Number(r.leave_year || String(r.start_date || '').slice(0, 4)) !== Number(rptState.year)) return false;
-      if (rptState.month !== 'ALL' && String(r.start_date || '').slice(5, 7) !== rptState.month) return false;
+      var reqMm = String(r.start_date || '').slice(5, 7);
+      if (rptState.periodMode === 'MONTH' && reqMm !== rptState.month) return false;
+      if (rptState.periodMode === 'QUARTER' && (QUARTER_MONTHS[rptState.quarter] || []).indexOf(reqMm) === -1) return false;
 
       if (rptState.statusFilter === 'APPROVED') return stCode === 'APPROVED';
       if (rptState.statusFilter === 'ACTIVE') return stCode === 'APPROVED' || stCode === 'PENDING' || stCode === 'CANCEL_REQUESTED';
@@ -109,7 +117,8 @@
 
   function getPeriodLabel() {
     var beYear = Number(rptState.year) + 543;
-    if (rptState.month === 'ALL') return 'ประจำปี พ.ศ. ' + beYear + ' (ทั้งปี)';
+    if (rptState.periodMode === 'YEAR') return 'ประจำปี พ.ศ. ' + beYear + ' (ทั้งปี)';
+    if (rptState.periodMode === 'QUARTER') return 'ประจำ' + (QUARTER_LABELS[rptState.quarter] || rptState.quarter) + ' พ.ศ. ' + beYear;
     var mIdx = parseInt(rptState.month, 10) - 1;
     return 'ประจำเดือน ' + (THAI_MONTHS[mIdx] || rptState.month) + ' พ.ศ. ' + beYear;
   }
@@ -118,79 +127,77 @@
     var st = LMI.App.state;
     var user = st.user || {};
     var priv = isPrivilegedUser(user);
+    if (!priv && (rptState.tab === 'EXEC' || rptState.tab === 'DEPT')) rptState.tab = 'MATRIX';
     var data = getScopedData();
+    var execAnalysis = (priv && LMI.ExecutiveReport) ? LMI.ExecutiveReport.analyze({
+      data: data, periodMode: rptState.periodMode, year: rptState.year,
+      settings: st.settings, holidays: st.holidays, allRequests: st.requests
+    }) : null;
 
     var depts = [];
-    (st.employees || []).forEach(function (e) {
-      if (e.department && depts.indexOf(e.department) === -1) depts.push(e.department);
-    });
+    (st.employees || []).forEach(function (e) { if (e.department && depts.indexOf(e.department) === -1) depts.push(e.department); });
     var years = [new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() + 1];
-    (st.requests || []).forEach(function (r) {
-      var y = Number(r.leave_year || String(r.start_date || '').slice(0, 4));
-      if (y && years.indexOf(y) === -1) years.push(y);
-    });
+    (st.requests || []).forEach(function (r) { var y = Number(r.leave_year || String(r.start_date || '').slice(0, 4)); if (y && years.indexOf(y) === -1) years.push(y); });
     years.sort(function (a, b) { return b - a; });
 
     var tabBtn = function (id, label, icon) {
       return '<button type="button" data-rpt-tab="' + id + '" class="px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 ' +
-        (rptState.tab === id ? 'bg-[var(--primary)] text-white' : 'lmi-btn-secondary') + '">' +
-        '<span class="material-symbols-outlined text-base">' + icon + '</span><span>' + label + '</span></button>';
+        (rptState.tab === id ? 'bg-[var(--primary)] text-white' : 'lmi-btn-secondary') + '"><span class="material-symbols-outlined text-base">' + icon + '</span><span>' + label + '</span></button>';
     };
 
-    var tableHtml = '';
-    if (rptState.tab === 'MATRIX') tableHtml = renderMatrixTableHtml(data, false);
-    else if (rptState.tab === 'DEPT') tableHtml = renderDeptTableHtml(data, false);
-    else tableHtml = renderDetailTableHtml(data, false);
+    var subPeriodHtml = rptState.periodMode === 'MONTH'
+      ? '<div><label class="block text-xs font-semibold mb-1" for="rptMonthSel">เลือกเดือน</label><select id="rptMonthSel" class="lmi-input">' +
+          THAI_MONTHS.map(function (mName, i) { var mm = ('0' + (i + 1)).slice(-2); return '<option value="' + mm + '" ' + (rptState.month === mm ? 'selected' : '') + '>' + mName + '</option>'; }).join('') + '</select></div>'
+      : (rptState.periodMode === 'QUARTER'
+        ? '<div><label class="block text-xs font-semibold mb-1" for="rptQuarterSel">เลือกไตรมาส</label><select id="rptQuarterSel" class="lmi-input">' +
+            Object.keys(QUARTER_LABELS).map(function (q) { return '<option value="' + q + '" ' + (rptState.quarter === q ? 'selected' : '') + '>' + QUARTER_LABELS[q] + '</option>'; }).join('') + '</select></div>'
+        : '<div><label class="block text-xs font-semibold mb-1">ช่วงเวลา</label><input type="text" class="lmi-input opacity-75" value="ทั้งปี (ม.ค.–ธ.ค.)" readonly /></div>');
+
+    var bodyContent = '';
+    if (rptState.tab === 'EXEC' && execAnalysis) bodyContent = LMI.ExecutiveReport.renderHtml(execAnalysis, getPeriodLabel());
+    else if (rptState.tab === 'MATRIX') bodyContent = '<div class="lmi-card p-4 overflow-x-auto">' + renderMatrixTableHtml(data, false) + '</div>';
+    else if (rptState.tab === 'DEPT') bodyContent = '<div class="lmi-card p-4 overflow-x-auto">' + renderDeptTableHtml(data, false) + '</div>';
+    else bodyContent = '<div class="lmi-card p-4 overflow-x-auto">' + renderDetailTableHtml(data, false) + '</div>';
 
     container.innerHTML =
       '<div class="space-y-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
-          '<div>' +
-            '<h2 class="text-xl font-bold m-0">📊 รายงานและส่งออกข้อมูลการลา</h2>' +
-            '<p class="text-xs text-[var(--muted)] m-0">' + LMI.escHtml(getPeriodLabel()) + ' • พบคำขอ ' + LMI.fmtNum(data.requests.length, 0) + ' รายการ (รวม ' + LMI.fmtNum(data.grandDays) + ' วัน)</p>' +
-          '</div>' +
+          '<div><h2 class="text-xl font-bold m-0">📊 รายงานผู้บริหารและส่งออกข้อมูลการลา</h2>' +
+          '<p class="text-xs text-[var(--muted)] m-0">' + LMI.escHtml(getPeriodLabel()) + ' • พบคำขอ ' + LMI.fmtNum(data.requests.length, 0) + ' รายการ (รวม ' + LMI.fmtNum(data.grandDays) + ' วัน)</p></div>' +
           '<div class="flex flex-wrap gap-2">' +
-            '<button type="button" id="rptPrintA4Btn" class="lmi-btn-primary !text-xs"><span class="material-symbols-outlined text-base">print</span><span>พิมพ์ / PDF รายงาน A4</span></button>' +
-            '<button type="button" id="rptExportXlsxBtn" class="lmi-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">table_view</span><span>Excel (.xlsx 3 ชีต)</span></button>' +
-            '<button type="button" id="rptExportCsvBtn" class="lmi-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">csv</span><span>CSV (Thai BOM)</span></button>' +
+            '<button type="button" id="rptPrintA4Btn" class="lmi-btn-primary !text-xs"><span class="material-symbols-outlined text-base">print</span><span>พิมพ์ / PDF A4</span></button>' +
+            '<button type="button" id="rptExportXlsxBtn" class="lmi-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">table_view</span><span>Excel (.xlsx)</span></button>' +
+            '<button type="button" id="rptExportCsvBtn" class="lmi-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">csv</span><span>CSV (BOM)</span></button>' +
           '</div>' +
         '</div>' +
-
-        '<div class="lmi-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">' +
-          '<div><label class="block text-xs font-semibold mb-1" for="rptYearSel">ปี พ.ศ.</label>' +
-            '<select id="rptYearSel" class="lmi-input">' + years.map(function (y) {
-              return '<option value="' + y + '" ' + (Number(rptState.year) === y ? 'selected' : '') + '>พ.ศ. ' + (y + 543) + ' (' + y + ')</option>';
-            }).join('') + '</select></div>' +
-          '<div><label class="block text-xs font-semibold mb-1" for="rptMonthSel">ช่วงเดือน</label>' +
-            '<select id="rptMonthSel" class="lmi-input"><option value="ALL" ' + (rptState.month === 'ALL' ? 'selected' : '') + '>ทั้งปี (ม.ค.–ธ.ค.)</option>' +
-            THAI_MONTHS.map(function (mName, i) {
-              var mm = ('0' + (i + 1)).slice(-2);
-              return '<option value="' + mm + '" ' + (rptState.month === mm ? 'selected' : '') + '>' + mName + '</option>';
-            }).join('') + '</select></div>' +
-          '<div><label class="block text-xs font-semibold mb-1" for="rptDeptSel">แผนก</label>' +
-            '<select id="rptDeptSel" class="lmi-input" ' + (!priv ? 'disabled' : '') + '>' +
-              (priv ? '<option value="ALL">ทุกแผนก</option>' + depts.map(function (d) {
-                return '<option value="' + LMI.escHtml(d) + '" ' + (rptState.department === d ? 'selected' : '') + '>' + LMI.escHtml(d) + '</option>';
-              }).join('') : '<option value="SELF">ข้อมูลส่วนตัวของฉัน</option>') +
+        '<div class="lmi-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">' +
+          '<div><label class="block text-xs font-semibold mb-1" for="rptPeriodModeSel">รูปแบบช่วงเวลา</label>' +
+            '<select id="rptPeriodModeSel" class="lmi-input font-semibold">' +
+              '<option value="MONTH" ' + (rptState.periodMode === 'MONTH' ? 'selected' : '') + '>รายเดือน (1 เดือน)</option>' +
+              '<option value="QUARTER" ' + (rptState.periodMode === 'QUARTER' ? 'selected' : '') + '>รายไตรมาส (Q1–Q4)</option>' +
+              '<option value="YEAR" ' + (rptState.periodMode === 'YEAR' ? 'selected' : '') + '>รายปี (ทั้งปี)</option>' +
             '</select></div>' +
-          '<div><label class="block text-xs font-semibold mb-1" for="rptStatusSel">เงื่อนไขสถานะ</label>' +
-            '<select id="rptStatusSel" class="lmi-input">' +
-              '<option value="APPROVED" ' + (rptState.statusFilter === 'APPROVED' ? 'selected' : '') + '>เฉพาะอนุมัติแล้ว (สรุปยอดจริง)</option>' +
-              '<option value="ACTIVE" ' + (rptState.statusFilter === 'ACTIVE' ? 'selected' : '') + '>อนุมัติแล้ว + รออนุมัติ</option>' +
-              '<option value="ALL_NON_CANCEL" ' + (rptState.statusFilter === 'ALL_NON_CANCEL' ? 'selected' : '') + '>ทั้งหมด (ยกเว้นที่ยกเลิก)</option>' +
-            '</select></div>' +
+          '<div><label class="block text-xs font-semibold mb-1" for="rptYearSel">ปี พ.ศ.</label><select id="rptYearSel" class="lmi-input">' +
+            years.map(function (y) { return '<option value="' + y + '" ' + (Number(rptState.year) === y ? 'selected' : '') + '>พ.ศ. ' + (y + 543) + '</option>'; }).join('') + '</select></div>' +
+          subPeriodHtml +
+          '<div><label class="block text-xs font-semibold mb-1" for="rptDeptSel">แผนก</label><select id="rptDeptSel" class="lmi-input" ' + (!priv ? 'disabled' : '') + '>' +
+            (priv ? '<option value="ALL">ทุกแผนก</option>' + depts.map(function (d) { return '<option value="' + LMI.escHtml(d) + '" ' + (rptState.department === d ? 'selected' : '') + '>' + LMI.escHtml(d) + '</option>'; }).join('') : '<option value="SELF">ข้อมูลส่วนตัว</option>') + '</select></div>' +
+          '<div><label class="block text-xs font-semibold mb-1" for="rptStatusSel">สถานะ</label><select id="rptStatusSel" class="lmi-input">' +
+            '<option value="APPROVED" ' + (rptState.statusFilter === 'APPROVED' ? 'selected' : '') + '>เฉพาะอนุมัติแล้ว</option>' +
+            '<option value="ACTIVE" ' + (rptState.statusFilter === 'ACTIVE' ? 'selected' : '') + '>อนุมัติ + รออนุมัติ</option>' +
+            '<option value="ALL_NON_CANCEL" ' + (rptState.statusFilter === 'ALL_NON_CANCEL' ? 'selected' : '') + '>ทั้งหมด (ไม่รวมยกเลิก)</option></select></div>' +
         '</div>' +
-
         '<div class="flex flex-wrap gap-2">' +
-          tabBtn('MATRIX', 'สรุปการลารายบุคคล', 'person_search') +
-          (priv ? tabBtn('DEPT', 'สรุปแยกตามแผนก', 'domain') : '') +
-          tabBtn('DETAIL', 'รายละเอียดใบลาทั้งหมด', 'list_alt') +
+          (priv ? tabBtn('EXEC', 'รายงานสรุปผู้บริหาร & วิเคราะห์พฤติกรรม', 'psychology') : '') +
+          tabBtn('MATRIX', 'สรุปรายบุคคล', 'person_search') +
+          (priv ? tabBtn('DEPT', 'สรุปตามแผนก', 'domain') : '') +
+          tabBtn('DETAIL', 'รายละเอียดใบลา', 'list_alt') +
         '</div>' +
-
-        '<div class="lmi-card p-4 overflow-x-auto">' + tableHtml + '</div>' +
+        bodyContent +
       '</div>';
 
-    bindReportEvents(container, data);
+    if (rptState.tab === 'EXEC' && execAnalysis) LMI.ExecutiveReport.drawTrendChart(execAnalysis);
+    bindReportEvents(container, data, execAnalysis);
   }
 
   function renderMatrixTableHtml(data, isPrint) {
@@ -331,19 +338,21 @@
     );
   }
 
-  function openReportA4Modal(data) {
+  function openReportA4Modal(data, execAnalysis) {
     var settings = LMI.App.state.settings || {};
     var companyTh = settings.company_name_th || LMI.CONFIG.COMPANY_NAME_TH;
     var companyEn = settings.company_name_en || LMI.CONFIG.COMPANY_NAME_EN;
-    var isLandscape = rptState.tab === 'MATRIX';
+    var isLandscape = rptState.tab === 'MATRIX' || rptState.tab === 'EXEC';
     var titleMap = {
+      EXEC: 'รายงานผู้บริหาร: สรุปและวิเคราะห์พฤติกรรมการลาพนักงาน',
       MATRIX: 'รายงานสรุปวันลาหยุดพนักงานรายบุคคล',
       DEPT: 'รายงานสรุปสถิติการลาแยกตามแผนก',
       DETAIL: 'รายงานรายละเอียดคำขอลาหยุดพนักงาน'
     };
-    var bodyTable = rptState.tab === 'MATRIX'
-      ? renderMatrixTableHtml(data, true)
-      : (rptState.tab === 'DEPT' ? renderDeptTableHtml(data, true) : renderDetailTableHtml(data, true));
+    var bodyTable = (rptState.tab === 'EXEC' && execAnalysis)
+      ? LMI.ExecutiveReport.buildA4Body(execAnalysis)
+      : (rptState.tab === 'MATRIX' ? renderMatrixTableHtml(data, true)
+        : (rptState.tab === 'DEPT' ? renderDeptTableHtml(data, true) : renderDetailTableHtml(data, true)));
 
     var a4Html =
       '<div class="a4-sheet ' + (isLandscape ? 'a4-sheet-landscape' : '') + '" id="rptA4Content">' +
@@ -399,9 +408,12 @@
     });
   }
 
-  function exportMultiSheetXlsx(data) {
+  function exportMultiSheetXlsx(data, execAnalysis) {
     if (typeof XLSX === 'undefined') { LMI.toast('ไม่พบไลบรารี SheetJS', 'error'); return; }
     var wb = XLSX.utils.book_new();
+    if (execAnalysis && LMI.ExecutiveReport) {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(LMI.ExecutiveReport.buildExcelRows(execAnalysis)), '1_วิเคราะห์ผู้บริหาร');
+    }
 
     var matrixSheetRows = data.matrix.map(function (row) {
       var obj = { 'รหัสพนักงาน': String(row.emp_id), 'ชื่อ-นามสกุล': row.full_name, 'แผนก': row.department };
@@ -410,75 +422,60 @@
       obj['จำนวนครั้ง'] = Number(row.leaveCount);
       return obj;
     });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixSheetRows), '1_สรุปรายบุคคล');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixSheetRows), '2_สรุปรายบุคคล');
 
     var deptSheetRows = data.deptRows.map(function (d) {
-      return {
-        'แผนก': d.department, 'จำนวนพนักงาน': Number(d.empCount), 'จำนวนใบลา (ครั้ง)': Number(d.leaveCount),
-        'รวมวันลา (วัน)': Number(d.totalDays), 'เฉลี่ยวันลา/คน': Number(d.avgDays), 'สัดส่วน (%)': Number(d.sharePct)
-      };
+      return { 'แผนก': d.department, 'จำนวนพนักงาน': Number(d.empCount), 'จำนวนใบลา (ครั้ง)': Number(d.leaveCount), 'รวมวันลา (วัน)': Number(d.totalDays), 'เฉลี่ยวันลา/คน': Number(d.avgDays), 'สัดส่วน (%)': Number(d.sharePct) };
     });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(deptSheetRows), '2_สรุปตามแผนก');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(deptSheetRows), '3_สรุปตามแผนก');
 
     var detailSheetRows = data.requests.map(function (r) {
-      return {
-        'เลขที่ใบลา': r.request_id, 'รหัสพนักงาน': String(r.emp_id), 'ชื่อ-นามสกุล': r.emp_name, 'แผนก': r.department,
-        'ประเภทการลา': r.leave_type_name, 'วันที่เริ่ม': r.start_date, 'วันที่สิ้นสุด': r.end_date,
-        'จำนวนวันสุทธิ': Number(r.total_days || 0), 'สถานะ': (LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label,
-        'ผู้อนุมัติ': r.approver_name || '', 'เหตุผล': r.reason || ''
-      };
+      return { 'เลขที่ใบลา': r.request_id, 'รหัสพนักงาน': String(r.emp_id), 'ชื่อ-นามสกุล': r.emp_name, 'แผนก': r.department, 'ประเภทการลา': r.leave_type_name, 'วันที่เริ่ม': r.start_date, 'วันที่สิ้นสุด': r.end_date, 'จำนวนวันสุทธิ': Number(r.total_days || 0), 'สถานะ': (LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label, 'ผู้อนุมัติ': r.approver_name || '', 'เหตุผล': r.reason || '' };
     });
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailSheetRows), '3_รายละเอียดใบลา');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailSheetRows), '4_รายละเอียดใบลา');
 
-    XLSX.writeFile(wb, 'LMI_Leave_Summary_' + rptState.year + '_' + rptState.month + '.xlsx');
-    LMI.toast('ส่งออกไฟล์ Excel 3 ชีตเรียบร้อยแล้ว', 'success');
+    var suffix = rptState.periodMode === 'MONTH' ? rptState.month : (rptState.periodMode === 'QUARTER' ? rptState.quarter : 'YEAR');
+    XLSX.writeFile(wb, 'LMI_Executive_Leave_' + rptState.year + '_' + suffix + '.xlsx');
+    LMI.toast('ส่งออกไฟล์ Excel ครบทุกชีตเรียบร้อยแล้ว', 'success');
   }
 
-  function exportActiveCsvBom(data) {
+  function exportActiveCsvBom(data, execAnalysis) {
     var esc = function (v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; };
     var lines = [];
-    if (rptState.tab === 'MATRIX') {
-      lines.push(['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก'].concat(data.leaveTypes.map(function (lt) { return lt.type_name_th; })).concat(['รวมวันลา', 'จำนวนครั้ง']).map(esc).join(','));
-      data.matrix.forEach(function (r) {
-        lines.push([r.emp_id, r.full_name, r.department].concat(data.leaveTypes.map(function (lt) { return Number(r.byType[lt.type_code] || 0); })).concat([r.totalDays, r.leaveCount]).map(esc).join(','));
+    if (rptState.tab === 'EXEC' && execAnalysis) {
+      lines.push(['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก', 'ครั้ง', 'รวมวัน', 'Bradford', 'ระดับความเสี่ยง', 'สัญญาณที่พบ', 'ข้อแนะนำ'].map(esc).join(','));
+      execAnalysis.employeeAnalytics.forEach(function (e) {
+        lines.push([e.emp_id, e.full_name, e.department, e.spells, e.totalDays, e.bradford, e.riskLevel, e.flags.join(' | '), e.advice].map(esc).join(','));
       });
+    } else if (rptState.tab === 'MATRIX') {
+      lines.push(['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก'].concat(data.leaveTypes.map(function (lt) { return lt.type_name_th; })).concat(['รวมวันลา', 'จำนวนครั้ง']).map(esc).join(','));
+      data.matrix.forEach(function (r) { lines.push([r.emp_id, r.full_name, r.department].concat(data.leaveTypes.map(function (lt) { return Number(r.byType[lt.type_code] || 0); })).concat([r.totalDays, r.leaveCount]).map(esc).join(',')); });
     } else if (rptState.tab === 'DEPT') {
       lines.push(['แผนก', 'จำนวนพนักงาน', 'จำนวนใบลา', 'รวมวันลา', 'เฉลี่ย/คน', 'สัดส่วน (%)'].map(esc).join(','));
-      data.deptRows.forEach(function (d) {
-        lines.push([d.department, d.empCount, d.leaveCount, d.totalDays, d.avgDays, d.sharePct].map(esc).join(','));
-      });
+      data.deptRows.forEach(function (d) { lines.push([d.department, d.empCount, d.leaveCount, d.totalDays, d.avgDays, d.sharePct].map(esc).join(',')); });
     } else {
       lines.push(['เลขที่ใบลา', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก', 'ประเภทการลา', 'วันที่เริ่ม', 'วันที่สิ้นสุด', 'วันสุทธิ', 'สถานะ', 'ผู้อนุมัติ', 'เหตุผล'].map(esc).join(','));
-      data.requests.forEach(function (r) {
-        lines.push([r.request_id, r.emp_id, r.emp_name, r.department, r.leave_type_name, r.start_date, r.end_date, Number(r.total_days || 0), (LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label, r.approver_name || '', r.reason || ''].map(esc).join(','));
-      });
+      data.requests.forEach(function (r) { lines.push([r.request_id, r.emp_id, r.emp_name, r.department, r.leave_type_name, r.start_date, r.end_date, Number(r.total_days || 0), (LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label, r.approver_name || '', r.reason || ''].map(esc).join(',')); });
     }
     var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'LMI_Report_' + rptState.tab + '_' + rptState.year + '.csv';
-    a.click();
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'LMI_Report_' + rptState.tab + '_' + rptState.year + '.csv'; a.click();
     LMI.toast('ส่งออกไฟล์ CSV (UTF-8 BOM) เรียบร้อยแล้ว', 'success');
   }
 
-  function bindReportEvents(container, data) {
+  function bindReportEvents(container, data, execAnalysis) {
+    document.getElementById('rptPeriodModeSel').addEventListener('change', function (e) { rptState.periodMode = e.target.value; renderReportsView(container); });
     document.getElementById('rptYearSel').addEventListener('change', function (e) { rptState.year = Number(e.target.value); renderReportsView(container); });
-    document.getElementById('rptMonthSel').addEventListener('change', function (e) { rptState.month = e.target.value; renderReportsView(container); });
+    var mSel = document.getElementById('rptMonthSel');
+    if (mSel) mSel.addEventListener('change', function (e) { rptState.month = e.target.value; renderReportsView(container); });
+    var qSel = document.getElementById('rptQuarterSel');
+    if (qSel) qSel.addEventListener('change', function (e) { rptState.quarter = e.target.value; renderReportsView(container); });
     document.getElementById('rptDeptSel').addEventListener('change', function (e) { rptState.department = e.target.value; renderReportsView(container); });
     document.getElementById('rptStatusSel').addEventListener('change', function (e) { rptState.statusFilter = e.target.value; renderReportsView(container); });
-
-    document.querySelectorAll('[data-rpt-tab]').forEach(function (btn) {
-      btn.addEventListener('click', function () { rptState.tab = btn.getAttribute('data-rpt-tab'); renderReportsView(container); });
-    });
-    document.getElementById('rptPrintA4Btn').addEventListener('click', function () { openReportA4Modal(data); });
-    document.getElementById('rptExportXlsxBtn').addEventListener('click', function () { exportMultiSheetXlsx(data); });
-    document.getElementById('rptExportCsvBtn').addEventListener('click', function () { exportActiveCsvBom(data); });
-
-    document.querySelectorAll('[data-rpt-slip]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (LMI.HrView && LMI.HrView.openA4Preview) LMI.HrView.openA4Preview(btn.getAttribute('data-rpt-slip'));
-      });
-    });
+    document.querySelectorAll('[data-rpt-tab]').forEach(function (btn) { btn.addEventListener('click', function () { rptState.tab = btn.getAttribute('data-rpt-tab'); renderReportsView(container); }); });
+    document.getElementById('rptPrintA4Btn').addEventListener('click', function () { openReportA4Modal(data, execAnalysis); });
+    document.getElementById('rptExportXlsxBtn').addEventListener('click', function () { exportMultiSheetXlsx(data, execAnalysis); });
+    document.getElementById('rptExportCsvBtn').addEventListener('click', function () { exportActiveCsvBom(data, execAnalysis); });
+    document.querySelectorAll('[data-rpt-slip]').forEach(function (btn) { btn.addEventListener('click', function () { if (LMI.HrView && LMI.HrView.openA4Preview) LMI.HrView.openA4Preview(btn.getAttribute('data-rpt-slip')); }); });
   }
 
   LMI.ReportsView = { render: renderReportsView };
