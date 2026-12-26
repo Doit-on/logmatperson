@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.4.0 (2026-12-26)`
+- **Current Version:** `v1.4.1 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`) — Restricted (Owner Only)
 
@@ -50,6 +50,9 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.4.1 (2026-12-26)`**:
+  - อัปเกรดระบบลายเซ็นดิจิทัลแยกเป็นโมดูลใหม่ `assets/js/signature-pad.js` (ครอบคลุมพื้นที่เต็มกรอบ 100% ด้วย `ResizeObserver` + exact inner-box mapping ไม่เยื้องแม้หด/ขยาย Sidebar หรือหมุนจอมือถือ, ลายเส้น Quadratic Bézier + velocity/pressure width + แตะจุดติดทันที, เส้นไกด์ไลน์ประจางๆ, ปุ่ม **↩️ ย้อนกลับทีละเส้น**, ปุ่ม **⛶ ขยายเซ็นเต็มจอ**, และ **Auto-Trim & Center PNG Export** รักษาสัดส่วนไม่ยืดไม่บีบ ≤ 50 KB)
+  - ปรับ `assets/js/auth.js` ให้เปิดกรอบเซ็นลายเซ็นประจำตัวได้ทันทีไม่ต้องรอโหลดรูปลายเซ็นเก่า + ปรับ `assets/css/theme.css` ป้องกันการเลื่อนจอ/เลือกข้อความขณะเซ็นบน iOS/Android *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.4.0 (2026-12-26)`**:
   - เพิ่ม **MD Auto-Approved Executive Notice** (`gas/LeaveService.gs` + `notifyOnMdLeaveNotice` ใน `gas/NotifyService.gs`): เมื่อ MD ยื่นแจ้งวันหยุด ระบบอนุมัติอัตโนมัติพร้อมส่งอีเมลแจ้งผู้จัดการ/ฝ่ายบุคคลเพื่อทราบ
   - เพิ่ม **ปุ่มหด–ขยายเมนูด้านข้าง (Collapsible Sidebar)** (`index.html`, `assets/css/theme.css`, `assets/js/app.js`) ใช้งานได้ทั้ง Desktop, Tablet และ Mobile + จำสถานะใน `localStorage`
