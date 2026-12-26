@@ -282,10 +282,10 @@
       '<form id="changePwForm" class="space-y-3">' +
         '<div><label class="block text-sm font-semibold mb-1">รหัสผ่านเดิม</label>' +
         '<input type="password" id="cpOldPw" class="lmi-input" required /></div>' +
-        '<div><label class="block text-sm font-semibold mb-1">รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)</label>' +
-        '<input type="password" id="cpNewPw" class="lmi-input" minlength="4" required /></div>' +
+        '<div><label class="block text-sm font-semibold mb-1">รหัสผ่านใหม่ (อย่างน้อย 6 ตัวอักษร)</label>' +
+        '<input type="password" id="cpNewPw" class="lmi-input" minlength="6" required /></div>' +
         '<div><label class="block text-sm font-semibold mb-1">ยืนยันรหัสผ่านใหม่</label>' +
-        '<input type="password" id="cpConfirmPw" class="lmi-input" minlength="4" required /></div>' +
+        '<input type="password" id="cpConfirmPw" class="lmi-input" minlength="6" required /></div>' +
         '<div class="flex justify-end gap-2 pt-2">' +
           '<button type="button" onclick="LMI.closeModal()" class="lmi-btn-secondary">ยกเลิก</button>' +
           '<button type="submit" id="cpSubmitBtn" class="lmi-btn-primary">บันทึกรหัสผ่านใหม่</button>' +

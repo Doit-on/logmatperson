@@ -89,9 +89,9 @@ const clientFiles = [
 const secretPatterns = [
   /AIza[0-9A-Za-z_-]{20,}/,
   /\bAQ\.[0-9A-Za-z_-]{10,}/,
-  /1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA/,
-  /1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3/,
-  /logmat2093/i
+  /MASTER_SHEET_ID\s*[:=]\s*['"][A-Za-z0-9_-]{25,}['"]/,
+  /WORKSPACE_FOLDER_ID\s*[:=]\s*['"][A-Za-z0-9_-]{20,}['"]/,
+  /ADMIN_PASSCODE\s*[:=]\s*['"][^'"]{4,}['"]/
 ];
 let clientSecretLeak = false;
 for (const cf of clientFiles) {

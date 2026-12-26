@@ -71,7 +71,7 @@
 
     var routingNote = user.role === 'MD'
       ? 'สิทธิ์กรรมการผู้จัดการ: ยื่นแจ้งวันหยุดจะอนุมัติอัตโนมัติ (แจ้งเพื่อทราบ) พร้อมส่งอีเมลแจ้งผู้จัดการ/HR'
-      : ('ผู้อนุมัติตามสายงาน: ' + (user.role === 'EMPLOYEE' ? 'ผู้จัดการ (1 ขั้นตอน)' : 'กรรมการผู้จัดการ (1 ขั้นตอน)'));
+      : ('ผู้อนุมัติใบลาของคุณ: ' + LMI.escHtml(LMI.resolveApproverName(user, st.employees)) + ' (อนุมัติ 1 ขั้นตอน)');
 
     container.innerHTML =
       '<div class="space-y-5">' +

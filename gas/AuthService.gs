@@ -224,8 +224,8 @@ function handleLogout(actor, token) {
 function handleChangePassword(actor, payload) {
   var currentPw = String((payload && payload.currentPassword) || '').trim();
   var newPw = String((payload && payload.newPassword) || '').trim();
-  if (!currentPw || newPw.length < 4) {
-    return buildJsonOutput(false, 'ERR_VALIDATION', 'รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร', null);
+  if (!currentPw || newPw.length < 6) {
+    return buildJsonOutput(false, 'ERR_VALIDATION', 'รหัสผ่านใหม่ต้องมีอย่างน้อย 6 ตัวอักษร', null);
   }
   var employees = getAllRecords('Employees');
   var target = null;

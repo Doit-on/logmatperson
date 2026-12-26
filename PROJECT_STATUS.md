@@ -2,9 +2,9 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.5.0 (2026-12-26)`
-- **Target Google Sheet:** `Logmat Personel` (`1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`) — Restricted (Owner Only)
-- **Target Google Drive Folder:** `LOGMAT Personel` (`1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`) — Restricted (Owner Only)
+- **Current Version:** `v1.5.1 (2026-12-26)`
+- **Target Google Sheet:** `Logmat Personel` (`<stored in GAS ScriptProperties: MASTER_SHEET_ID>`) — Restricted (Owner Only)
+- **Target Google Drive Folder:** `LOGMAT Personel` (`<stored in GAS ScriptProperties: WORKSPACE_FOLDER_ID>`) — Restricted (Owner Only)
 
 ---
 
@@ -28,8 +28,8 @@
 2. สร้างไฟล์ `.gs` ทั้ง 12 ไฟล์ในโปรเจกต์ Apps Script และคัดลอกโค้ดจากโฟลเดอร์ `gas/`:
    - `Config.gs`, `SecurityService.gs`, `AuthService.gs`, `DbService.gs`, `LeaveCalcService.gs`, `LeaveService.gs`, `AdminService.gs`, `FileProxyService.gs`, `NotifyService.gs`, `HolidayOcrService.gs`, `Triggers.gs`, `Code.gs`
 3. ตั้งค่า **Script Properties** (ในเมนู Project Settings → Script Properties หรือรันฟังก์ชัน `configureScriptProperties` ครั้งเดียว):
-   - `MASTER_SHEET_ID` = `1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`
-   - `WORKSPACE_FOLDER_ID` = `1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`
+   - `MASTER_SHEET_ID` = `<Google Sheet ID ของ Logmat Personel>`
+   - `WORKSPACE_FOLDER_ID` = `<Google Drive Folder ID ของ LOGMAT Personel>`
    - `ADMIN_EMAIL` = อีเมลผู้ดูแลระบบสำหรับรับแจ้งเตือนความปลอดภัย
    - `ADMIN_PASSCODE` = รหัสผ่านผู้ดูแลระบบ (เมื่อล็อกอินครั้งแรก GAS จะอัปเกรดเป็น `ADMIN_PASSCODE_HASH` แบบ SHA-256 อัตโนมัติ)
 4. รันฟังก์ชัน **`setupMasterHubDb()`** 1 ครั้ง (กดยืนยันสิทธิ์) เพื่อสร้างโฟลเดอร์ย่อยทั้ง 4 โฟลเดอร์ใน Google Drive `LOGMAT Personel` (`01_Medical_Attachments`, `02_Signatures`, `03_A4_Leave_Archives`, `99_System_Backups`)
@@ -50,6 +50,10 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.5.1 (2026-12-26)`**:
+  - เพิ่ม **Dropdown เลือกผู้อนุมัติโดยตรง (`approver_emp_id`)** ในหน้าต่างเพิ่ม/แก้ไขพนักงาน + คอลัมน์ **ผู้อนุมัติประจำตัว** ในตารางพนักงาน (`assets/js/admin-view.js`) และแก้บั๊กการกดแก้ไขพนักงานไม่ให้ล้างค่า `approver_emp_id` เดิม
+  - แสดงชื่อ **ผู้อนุมัติใบลาของคุณ** บนหน้ายื่นใบลาพนักงาน (`assets/js/config.js` + `assets/js/employee-view.js`) เพื่อความชัดเจนกรณี ผจก.ดูแลหลายสายงาน
+  - **Cybersecurity Hardening:** ล้างชื่อจริง/รหัสพนักงานจริงออกจาก `index.html`, `USER_MANUAL.md`, `assets/js/user-manual.js`, ล้าง Sheet/Drive ID ออกจากเอกสารสาธารณะใน Repo (`PROJECT_STATUS.md`, `verify_standards.js`), และเพิ่มนโยบายรหัสผ่านใหม่ขั้นต่ำ **6 ตัวอักษร** ทั้ง Frontend (`assets/js/auth.js`) และ Backend (`gas/AuthService.gs`)
 - **`v1.5.0 (2026-12-26)`**:
   - เพิ่ม **Department-Scoped Approval, Email Routing, File Proxy & Reports**:
     - `gas/LeaveCalcService.gs`, `gas/LeaveService.gs`, `gas/FileProxyService.gs`: จำกัดสิทธิ์ `MANAGER` ให้เห็น อนุมัติ ลบ เปิดดูใบรับรองแพทย์ และดูรายงาน/Dashboard เฉพาะ **พนักงานในแผนกเดียวกันและสายงานตาม `approver_emp_id` ของตนเองเท่านั้น** (ป้องกันข้ามแผนกตาม PDPA) ส่วน `MD/Admin` รวมรายงานครบ **ทุกแผนกทั้งบริษัท** (รายเดือน / ไตรมาส / รายปี) และ `MD` อนุมัติใบลาผู้จัดการ + แทนได้ทุกแผนก
@@ -92,7 +96,7 @@
 
 ### [KNOWN ISSUES]
 - โฟลเดอร์ย่อย 4 โฟลเดอร์ใน Google Drive `LOGMAT Personel` จะถูกสร้างอัตโนมัติทันทีเมื่อรัน `setupMasterHubDb()` ใน Apps Script ครั้งแรก (เนื่องจาก Drive CLI plugin quota ชั่วคราวระหว่างสร้างแท็บ)
-- แผนกและบทบาทเริ่มต้นของพนักงาน 12 คนถูกตั้งค่าเริ่มต้นไว้ในแท็บ `Employees` เพื่อให้ทดสอบได้ทันที (`สุกานดา`=MD+Admin, `สุวชัช`/`วลัยพร`=Manager+Admin) ผู้ดูแลระบบสามารถปรับแผนกและบทบาทจริงได้ทันทีในหน้า **จัดการหลังบ้าน → รายชื่อพนักงาน & สิทธิ์**
+- แผนก บทบาท และผู้อนุมัติประจำตัวของพนักงานถูกตั้งค่าในแท็บ `Employees` ผู้ดูแลระบบสามารถปรับแผนก บทบาท และเลือกผู้อนุมัติโดยตรงได้ทันทีในหน้า **จัดการหลังบ้าน → รายชื่อพนักงาน & สิทธิ์**
 
 ### [NEXT STEP]
 - นำไฟล์ `gas/*.gs` วางใน Apps Script ของ Sheet `Logmat Personel`, รัน `configureScriptProperties` + `setupMasterHubDb()` + `installSecurityAndBackupTriggers()`, Deploy Web App (`Execute as: Me`, `Anyone`), แล้วนำ `/exec` URL มาวางทดสอบ `pingHealth` และการเข้าสู่ระบบจริง

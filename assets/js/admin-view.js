@@ -196,6 +196,11 @@
           '<td class="py-2.5 px-2 text-xs">' + LMI.escHtml(e.department || '-') + '</td>' +
           '<td class="py-2.5 px-2"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ' + (e.role === 'MD' ? 'pill-peach' : (e.role === 'MANAGER' ? 'pill-butter' : 'pill-sage')) + '">' + LMI.escHtml(LMI.CONFIG.ROLES[e.role] || e.role) + '</span>' +
             (e.is_admin ? ' <span class="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px]">Admin</span>' : '') + '</td>' +
+          '<td class="py-2.5 px-2 text-xs">' +
+            (e.approver_emp_id
+              ? '<span class="font-semibold">' + LMI.escHtml(LMI.resolveApproverName(e, employees)) + '</span>'
+              : '<span class="text-[var(--muted)]">' + LMI.escHtml(LMI.resolveApproverName(e, employees)) + '</span>') +
+          '</td>' +
           '<td class="py-2.5 pl-2 text-right whitespace-nowrap"><div class="inline-flex gap-1">' +
             '<button type="button" data-edit-emp="' + LMI.escHtml(e.emp_id) + '" class="lmi-btn-secondary !px-2.5 !text-xs">แก้ไข</button>' +
             '<button type="button" data-unlock-emp="' + LMI.escHtml(e.username) + '" class="lmi-btn-secondary !px-2 !text-xs" title="ปลดล็อกกรณีกรอกรหัสผิดครบ 5 ครั้ง">ปลดล็อก</button>' +
@@ -209,7 +214,7 @@
         '<div class="flex items-center justify-between"><h3 class="text-base font-bold m-0">รายชื่อพนักงานและบทบาทสิทธิ์ (' + employees.length + ' คน)</h3>' +
         '<button type="button" id="addEmployeeBtn" class="lmi-btn-primary !text-xs">+ เพิ่มพนักงานใหม่</button></div>' +
         '<div class="overflow-x-auto"><table class="w-full text-left border-collapse">' +
-          '<thead><tr class="border-b border-[var(--outline)] text-xs text-[var(--muted)]"><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>แผนก</th><th>บทบาท / สิทธิ์</th><th class="text-right">จัดการ</th></tr></thead>' +
+          '<thead><tr class="border-b border-[var(--outline)] text-xs text-[var(--muted)]"><th class="py-2">รหัส</th><th>ชื่อ-นามสกุล</th><th>แผนก</th><th>บทบาท / สิทธิ์</th><th>ผู้อนุมัติประจำตัว</th><th class="text-right">จัดการ</th></tr></thead>' +
           '<tbody>' + rows + '</tbody></table></div>' +
       '</div>'
     );
@@ -323,6 +328,17 @@
     var active = String(d.is_active).toUpperCase() !== 'FALSE';
     var cw = String(d.count_weekends).toUpperCase() === 'TRUE' || d.count_weekends === true;
 
+    var allEmps = LMI.App.state.employees || [];
+    var approverCandidates = allEmps.filter(function (x) {
+      return String(x.emp_id) !== String(d.emp_id) && (x.role === 'MANAGER' || x.role === 'MD') && String(x.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+    });
+    var approverOpts = '<option value="">-- อัตโนมัติตามแผนก (หรือ MD หากเป็น ผจก.) --</option>' +
+      approverCandidates.map(function (a) {
+        var sel = String(d.approver_emp_id || '') === String(a.emp_id) ? 'selected' : '';
+        return '<option value="' + LMI.escHtml(a.emp_id) + '" ' + sel + '>' +
+          LMI.escHtml(a.full_name) + ' (' + LMI.escHtml(LMI.CONFIG.ROLES[a.role] || a.role) + ' • ' + LMI.escHtml(a.department || '-') + ')</option>';
+      }).join('');
+
     LMI.openModal(
       (lt ? '✏️ แก้ไขประเภทการลา ' + LMI.escHtml(d.type_code) : '➕ เพิ่มประเภทการลาใหม่'),
       '<form id="ltEditForm" class="space-y-3 text-sm">' +
@@ -374,6 +390,17 @@
       return '<option value="' + LMI.escHtml(dp) + '" ' + (d.department === dp ? 'selected' : '') + '>' + LMI.escHtml(dp) + '</option>';
     }).join('');
 
+    var allEmps = LMI.App.state.employees || [];
+    var approverCandidates = allEmps.filter(function (x) {
+      return String(x.emp_id) !== String(d.emp_id) && (x.role === 'MANAGER' || x.role === 'MD') && String(x.status || 'ACTIVE').toUpperCase() === 'ACTIVE';
+    });
+    var approverOpts = '<option value="">-- อัตโนมัติตามแผนก (หรือ MD หากเป็น ผจก.) --</option>' +
+      approverCandidates.map(function (a) {
+        var sel = String(d.approver_emp_id || '') === String(a.emp_id) ? 'selected' : '';
+        return '<option value="' + LMI.escHtml(a.emp_id) + '" ' + sel + '>' +
+          LMI.escHtml(a.full_name) + ' (' + LMI.escHtml(LMI.CONFIG.ROLES[a.role] || a.role) + ' • ' + LMI.escHtml(a.department || '-') + ')</option>';
+      }).join('');
+
     LMI.openModal(
       (emp ? '✏️ แก้ไขพนักงาน ' + LMI.escHtml(d.emp_id) : '➕ เพิ่มพนักงานใหม่'),
       '<form id="empEditForm" class="space-y-3 text-sm">' +
@@ -395,7 +422,11 @@
           '<div><label class="block text-xs font-semibold mb-1">ตำแหน่ง</label><input type="text" id="emPos" class="lmi-input" value="' + LMI.escHtml(d.position || '') + '" /></div>' +
           '<div><label class="block text-xs font-semibold mb-1">อีเมลแจ้งเตือน</label><input type="email" id="emEmail" class="lmi-input" value="' + LMI.escHtml(d.email || '') + '" /></div>' +
         '</div>' +
-        '<div><label class="block text-xs font-semibold mb-1">รีเซ็ตรหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)</label><input type="password" id="emResetPw" class="lmi-input" placeholder="ระบุรหัสใหม่ถ้าต้องการรีเซ็ต" /></div>' +
+        '<div>' +
+          '<label class="block text-xs font-semibold mb-1" for="emApprover">ผู้อนุมัติใบลาโดยตรง (ใช้เมื่อ ผจก. ดูแลหลายแผนก / ข้ามสายงาน)</label>' +
+          '<select id="emApprover" class="lmi-input">' + approverOpts + '</select>' +
+        '</div>' +
+        '<div><label class="block text-xs font-semibold mb-1">รีเซ็ตรหัสผ่านใหม่ (เว้นว่างหากไม่เปลี่ยน)</label><input type="password" id="emResetPw" class="lmi-input" minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร (ถ้าต้องการรีเซ็ต)" /></div>' +
         '<label class="flex items-center gap-2 text-xs"><input type="checkbox" id="emIsAdmin" ' + (d.is_admin ? 'checked' : '') + ' class="w-4 h-4" /> มอบสิทธิ์ผู้ดูแลระบบหลังบ้าน (Admin)</label>' +
         '<div class="flex justify-end gap-2 pt-2"><button type="button" onclick="LMI.closeModal()" class="lmi-btn-secondary">ยกเลิก</button><button type="submit" class="lmi-btn-primary">บันทึกข้อมูลพนักงาน</button></div>' +
       '</form>',
@@ -414,6 +445,7 @@
             department: document.getElementById('emDept').value,
             position: document.getElementById('emPos').value.trim(),
             role: document.getElementById('emRole').value,
+            approver_emp_id: document.getElementById('emApprover').value,
             email: document.getElementById('emEmail').value.trim(),
             is_admin: document.getElementById('emIsAdmin').checked,
             reset_password: document.getElementById('emResetPw').value.trim(),

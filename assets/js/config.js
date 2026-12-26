@@ -14,9 +14,9 @@
     COMPANY_NAME_TH: 'บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด',
     COMPANY_NAME_EN: 'Logmat Integration Co., Ltd.',
     ENTITY_ID: 'ENT-LMI',
-    LOGO_URL: 'assets/img/lmi-logo.png?v=1.5.0',
+    LOGO_URL: 'assets/img/lmi-logo.png?v=1.5.1',
     DEFAULT_API_URL: 'https://script.google.com/macros/s/AKfycbyeFtFQEg39wfJdJ2G1n0bgZlRsVzjKFCZDqhCdfKvP4xoVPUUgi2OtwnfzyazgS3QE4w/exec',
-    APP_VERSION: 'v1.5.0',
+    APP_VERSION: 'v1.5.1',
     APP_UPDATED: '2026-12-26',
     TIMEZONE: 'Asia/Bangkok',
     STORAGE_KEYS: {
@@ -225,6 +225,32 @@
         btn.innerHTML = origHtml;
       }
     }
+  };
+
+  /**
+   * Resolves the clear approver display name for an employee (supports cross-dept approver_emp_id).
+   */
+  LMI.resolveApproverName = function (emp, employees) {
+    if (!emp) return '-';
+    var role = String(emp.role || 'EMPLOYEE').toUpperCase();
+    if (role === 'MD') return 'อนุมัติอัตโนมัติ (แจ้งเพื่อทราบ)';
+    var list = employees || [];
+    var apvId = String(emp.approver_emp_id || '').trim();
+    if (apvId) {
+      var direct = list.find(function (e) { return String(e.emp_id) === apvId; });
+      if (direct) return direct.full_name + ' (' + (LMI.CONFIG.ROLES[direct.role] || direct.role) + ')';
+      return 'รหัสผู้อนุมัติ ' + apvId;
+    }
+    if (role === 'MANAGER') {
+      var md = list.find(function (e) { return String(e.role).toUpperCase() === 'MD' && String(e.status).toUpperCase() === 'ACTIVE'; });
+      return md ? (md.full_name + ' (MD)') : 'กรรมการผู้จัดการ (MD)';
+    }
+    var deptMgr = list.find(function (e) {
+      return String(e.role).toUpperCase() === 'MANAGER' &&
+        String(e.department || '').trim() === String(emp.department || '').trim() &&
+        String(e.emp_id) !== String(emp.emp_id);
+    });
+    return deptMgr ? (deptMgr.full_name + ' (ผจก.แผนก)') : 'ผู้จัดการแผนก / MD';
   };
 
   global.LMI = LMI;
