@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.4.2 (2026-12-26)`
+- **Current Version:** `v1.5.0 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`1_zweOgLjv0KmxQtbOGcvqsTHDTVxRJPpAWdpxKz9sAA`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`1sTGZ0hvfkHToillo8RglcbzA4ACHtRS3`) — Restricted (Owner Only)
 
@@ -50,6 +50,11 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.5.0 (2026-12-26)`**:
+  - เพิ่ม **Department-Scoped Approval, Email Routing, File Proxy & Reports**:
+    - `gas/LeaveCalcService.gs`, `gas/LeaveService.gs`, `gas/FileProxyService.gs`: จำกัดสิทธิ์ `MANAGER` ให้เห็น อนุมัติ ลบ เปิดดูใบรับรองแพทย์ และดูรายงาน/Dashboard เฉพาะ **พนักงานในแผนกเดียวกันและสายงานตาม `approver_emp_id` ของตนเองเท่านั้น** (ป้องกันข้ามแผนกตาม PDPA) ส่วน `MD/Admin` รวมรายงานครบ **ทุกแผนกทั้งบริษัท** (รายเดือน / ไตรมาส / รายปี) และ `MD` อนุมัติใบลาผู้จัดการ + แทนได้ทุกแผนก
+    - `gas/NotifyService.gs`: อีเมลแจ้งเตือนใบลาใหม่ส่งตรงถึง `approver_emp_id` → ผู้จัดการแผนกเดียวกันเท่านั้น → fallback `MD` (ไม่ส่งกวน ผจก.แผนกอื่น)
+    - `assets/js/hr-approval-view.js`, `assets/js/reports-view.js`: อัปเดตสิทธิ์ปุ่มอนุมัติและป้ายบอกขอบเขตมุมมองแผนก/ทั้งบริษัทชัดเจน *(ต้องอัปเดต 5 ไฟล์ `.gs` และกด Deploy New Version ใน Apps Script)*
 - **`v1.4.2 (2026-12-26)`**:
   - ปรับ UX หน้าอนุมัติ (`assets/js/hr-approval-view.js`): คงหลักการ RBAC เดิม (ใบลาผู้จัดการเฉพาะ MD อนุมัติ) พร้อมแสดงป้าย **`🔒 เฉพาะ MD อนุมัติ`** / **`🔒 อนุมัติตนเองไม่ได้`** เมื่อรายการรออนุมัติแต่อยู่นอกสิทธิ์ และแก้ป้ายใบลา MD จาก `ผู้อนุมัติ: ผู้จัดการ` เป็น `รูปแบบ: แจ้งเพื่อทราบ (MD)` *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.4.1 (2026-12-26)`**:

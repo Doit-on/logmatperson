@@ -21,18 +21,22 @@ function extractDriveFileId(rawInput) {
  * Checks whether actor is authorized to read a specific Drive File ID (Anti-IDOR).
  */
 function checkFileReadAuthorization(actor, fileId) {
-  var isPrivileged = actor.role === 'MANAGER' || actor.role === 'MD' || actor.role === 'ADMIN' || actor.isAdmin;
+  var isCompanyWide = isCompanyWideActor(actor);
+  var employees = getAllRecords('Employees');
+  var empMap = buildEmployeeMap(employees);
 
   // 1. Check Employees profile signatures
-  var employees = getAllRecords('Employees');
   for (var i = 0; i < employees.length; i++) {
     var emp = employees[i];
     var sigId = String(emp.signature_file_id || '').trim() || extractDriveFileId(emp.signature_url);
     if (sigId && sigId === fileId) {
-      if (isPrivileged || normalizeEmpId(emp.emp_id) === actor.empId) {
+      var allowedSig = isCompanyWide
+        || normalizeEmpId(emp.emp_id) === actor.empId
+        || isManagerTeamMember(actor, emp.emp_id, emp.department, emp.approver_emp_id, empMap);
+      if (allowedSig) {
         return { allowed: true, kind: 'SIGNATURE' };
       }
-      return { allowed: false, reason: 'Signature belongs to another employee' };
+      return { allowed: false, reason: 'Signature belongs to another department/employee' };
     }
   }
 
@@ -42,17 +46,18 @@ function checkFileReadAuthorization(actor, fileId) {
     var req = requests[r];
     if (String(req.is_deleted).toUpperCase() === 'TRUE') continue;
     var isOwner = normalizeEmpId(req.emp_id) === actor.empId;
+    var inMgrScope = isManagerTeamMember(actor, req.emp_id, req.department, req.approver_emp_id, empMap);
 
     var attId = String(req.attachment_file_id || '').trim() || extractDriveFileId(req.attachment_url);
     if (attId && attId === fileId) {
-      if (isPrivileged || isOwner) return { allowed: true, kind: 'ATTACHMENT' };
+      if (isCompanyWide || isOwner || inMgrScope) return { allowed: true, kind: 'ATTACHMENT' };
       return { allowed: false, reason: 'Medical attachment is private (PDPA)' };
     }
 
     var reqSigId = extractDriveFileId(req.requester_sig_url);
     var apvSigId = extractDriveFileId(req.approver_sig_url);
     if ((reqSigId && reqSigId === fileId) || (apvSigId && apvSigId === fileId)) {
-      if (isPrivileged || isOwner) return { allowed: true, kind: 'SIGNATURE' };
+      if (isCompanyWide || isOwner || inMgrScope) return { allowed: true, kind: 'SIGNATURE' };
       return { allowed: false, reason: 'Leave signature is private' };
     }
   }

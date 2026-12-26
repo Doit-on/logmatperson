@@ -226,10 +226,16 @@ function handleDecisionLeave(actor, payload) {
 
   var targetEmpRole = String(target.emp_role || 'EMPLOYEE').toUpperCase();
   var isSelf = normalizeEmpId(target.emp_id) === actor.empId;
+  var isCompanyWide = isCompanyWideActor(actor);
+  var empMap = buildEmployeeMap(getAllRecords('Employees'));
   var permitted = false;
 
   if (targetEmpRole === 'EMPLOYEE') {
-    permitted = !isSelf && (actor.role === 'MANAGER' || actor.role === 'MD' || actor.isAdmin);
+    if (isCompanyWide) {
+      permitted = !isSelf;
+    } else if (actor.role === 'MANAGER') {
+      permitted = !isSelf && isManagerTeamMember(actor, target.emp_id, target.department, target.approver_emp_id, empMap);
+    }
   } else if (targetEmpRole === 'MANAGER') {
     permitted = !isSelf && actor.role === 'MD';
   } else if (targetEmpRole === 'MD') {
@@ -239,10 +245,13 @@ function handleDecisionLeave(actor, payload) {
   if (!permitted) {
     appendSecurityLog('UNAUTHORIZED_ACCESS', maskActor(actor.empId), 'decideLeave', 'DENIED',
       'Role=' + actor.role + ' tried to decide ' + reqId + ' (targetRole=' + targetEmpRole + ')');
-    return buildJsonOutput(false, 'ERR_FORBIDDEN',
-      targetEmpRole === 'MANAGER'
-        ? 'ใบลาของผู้จัดการต้องได้รับการอนุมัติโดยกรรมการผู้จัดการ (MD) เท่านั้น'
-        : 'คุณไม่มีสิทธิ์อนุมัติใบลารายการนี้ (ไม่สามารถอนุมัติใบลาของตนเองได้)', null);
+    var denyMsg = 'คุณไม่มีสิทธิ์อนุมัติใบลารายการนี้ (ไม่สามารถอนุมัติใบลาของตนเองได้)';
+    if (targetEmpRole === 'MANAGER') {
+      denyMsg = 'ใบลาของผู้จัดการต้องได้รับการอนุมัติโดยกรรมการผู้จัดการ (MD) เท่านั้น';
+    } else if (!isSelf && actor.role === 'MANAGER') {
+      denyMsg = 'ผู้จัดการสามารถอนุมัติได้เฉพาะใบลาของพนักงานในแผนกหรือสายงานที่คุณดูแลเท่านั้น';
+    }
+    return buildJsonOutput(false, 'ERR_FORBIDDEN', denyMsg, null);
   }
 
   var approverSigUrl = actor.signatureUrl || '';
@@ -292,8 +301,13 @@ function handleCancelOrSoftDeleteLeave(actor, payload) {
   var nowIso = nowBangkokIso();
 
   if (mode === 'SOFT_DELETE') {
-    if (!(actor.isAdmin || actor.role === 'MD' || actor.role === 'MANAGER')) {
-      return buildJsonOutput(false, 'ERR_FORBIDDEN', 'เฉพาะผู้จัดการ กรรมการผู้จัดการ หรือ Admin เท่านั้นที่ลบรายการได้', null);
+    var canDel = isCompanyWideActor(actor);
+    if (!canDel && actor.role === 'MANAGER') {
+      var delEmpMap = buildEmployeeMap(getAllRecords('Employees'));
+      canDel = isManagerTeamMember(actor, target.emp_id, target.department, target.approver_emp_id, delEmpMap);
+    }
+    if (!canDel) {
+      return buildJsonOutput(false, 'ERR_FORBIDDEN', 'เฉพาะผู้จัดการในแผนก/สายงานที่ดูแล กรรมการผู้จัดการ หรือ Admin เท่านั้นที่ลบรายการได้', null);
     }
     withFastLock(function () {
       updateRecordByKey('Leave_Requests', 'request_id', reqId, {

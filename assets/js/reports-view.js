@@ -159,11 +159,15 @@
     else if (rptState.tab === 'DEPT') bodyContent = '<div class="lmi-card p-4 overflow-x-auto">' + renderDeptTableHtml(data, false) + '</div>';
     else bodyContent = '<div class="lmi-card p-4 overflow-x-auto">' + renderDetailTableHtml(data, false) + '</div>';
 
+    var rptScopeText = (user.role === 'MD' || user.role === 'ADMIN' || user.is_admin)
+      ? 'ขอบเขต: รวมทุกแผนกทั้งบริษัท'
+      : (user.role === 'MANAGER' ? 'ขอบเขต: แผนก ' + (user.department || '-') + ' และสายงานที่ดูแล' : 'ขอบเขต: ข้อมูลส่วนตัว');
+
     container.innerHTML =
       '<div class="space-y-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
           '<div><h2 class="text-xl font-bold m-0">📊 รายงานผู้บริหารและส่งออกข้อมูลการลา</h2>' +
-          '<p class="text-xs text-[var(--muted)] m-0">' + LMI.escHtml(getPeriodLabel()) + ' • พบคำขอ ' + LMI.fmtNum(data.requests.length, 0) + ' รายการ (รวม ' + LMI.fmtNum(data.grandDays) + ' วัน)</p></div>' +
+          '<p class="text-xs text-[var(--muted)] m-0">' + LMI.escHtml(rptScopeText) + ' • ' + LMI.escHtml(getPeriodLabel()) + ' • พบคำขอ ' + LMI.fmtNum(data.requests.length, 0) + ' รายการ (รวม ' + LMI.fmtNum(data.grandDays) + ' วัน)</p></div>' +
           '<div class="flex flex-wrap gap-2">' +
             '<button type="button" id="rptPrintA4Btn" class="lmi-btn-primary !text-xs"><span class="material-symbols-outlined text-base">print</span><span>พิมพ์ / PDF A4</span></button>' +
             '<button type="button" id="rptExportXlsxBtn" class="lmi-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">table_view</span><span>Excel (.xlsx)</span></button>' +

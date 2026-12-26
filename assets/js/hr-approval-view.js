@@ -10,13 +10,26 @@
   var LMI = global.LMI || {};
   var filterState = { search: '', department: 'ALL', status: 'ALL' };
 
+  function isInManagerScope(req, actor) {
+    if (!actor || actor.role !== 'MANAGER') return false;
+    var actorId = String(actor.emp_id || '').trim();
+    if (String(req.approver_emp_id || '').trim() === actorId) return true;
+    var empRec = (LMI.App.state.employees || []).find(function (e) { return String(e.emp_id) === String(req.emp_id); });
+    if (empRec && String(empRec.approver_emp_id || '').trim() === actorId) return true;
+    return Boolean(req.department && actor.department && String(req.department).trim() === String(actor.department).trim());
+  }
+
   function canCurrentUserDecide(req, actor) {
     if (!actor || !req) return false;
     var st = String(req.status || '').toUpperCase();
     if (st !== 'PENDING' && st !== 'CANCEL_REQUESTED') return false;
     var isSelf = String(req.emp_id) === String(actor.emp_id);
     var empRole = String(req.emp_role || 'EMPLOYEE').toUpperCase();
-    if (empRole === 'EMPLOYEE') return !isSelf && (actor.role === 'MANAGER' || actor.role === 'MD' || actor.is_admin);
+    if (empRole === 'EMPLOYEE') {
+      if (actor.role === 'MD' || actor.is_admin) return !isSelf;
+      if (actor.role === 'MANAGER') return !isSelf && isInManagerScope(req, actor);
+      return false;
+    }
     if (empRole === 'MANAGER') return !isSelf && actor.role === 'MD';
     if (empRole === 'MD') return actor.role === 'MD' || actor.is_admin;
     return false;
@@ -115,11 +128,15 @@
       );
     }).join('');
 
+    var scopeLabel = (actor.role === 'MD' || actor.role === 'ADMIN' || actor.is_admin)
+      ? 'สายอนุมัติ 1 ขั้นตอน: พนักงาน → ผู้จัดการแผนก | ผู้จัดการ → กรรมการผู้จัดการ (มุมมองภาพรวมทุกแผนก)'
+      : 'มุมมองผู้จัดการ: แสดงและอนุมัติเฉพาะพนักงานในแผนก "' + LMI.escHtml(actor.department || '-') + '" และสายงานที่คุณดูแล';
+
     container.innerHTML =
       '<div class="space-y-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
           '<div><h2 class="text-xl font-bold m-0">ส่วนงานอนุมัติและฝ่ายบุคคล (HR)</h2>' +
-          '<p class="text-xs text-[var(--muted)] m-0">สายอนุมัติ 1 ขั้นตอน: พนักงาน → ผู้จัดการ | ผู้จัดการ → กรรมการผู้จัดการ</p></div>' +
+          '<p class="text-xs text-[var(--muted)] m-0">' + scopeLabel + '</p></div>' +
           '<div class="flex flex-wrap gap-2">' +
             '<button type="button" id="exportXlsxBtn" class="lmi-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">table_view</span><span>ส่งออก Excel (.xlsx)</span></button>' +
             '<button type="button" id="exportCsvBtn" class="lmi-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">csv</span><span>ส่งออก CSV (Thai BOM)</span></button>' +

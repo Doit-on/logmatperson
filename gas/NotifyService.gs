@@ -88,8 +88,9 @@ function resolveApproverEmails(record) {
   });
   var emails = [];
   var targetRole = String(record.target_approver_role || 'MANAGER').toUpperCase();
+  var reqDept = String(record.department || '').trim();
 
-  // Prefer designated approver first
+  // Priority 1: Designated approver (approver_emp_id)
   if (record.approver_emp_id) {
     for (var i = 0; i < employees.length; i++) {
       if (normalizeEmpId(employees[i].emp_id) === normalizeEmpId(record.approver_emp_id) && employees[i].email) {
@@ -97,11 +98,21 @@ function resolveApproverEmails(record) {
       }
     }
   }
-  // Fallback to role match if designated approver has no email
-  if (emails.length === 0) {
+  // Priority 2: Same-department Manager ONLY (never spam unrelated department managers)
+  if (emails.length === 0 && targetRole === 'MANAGER' && reqDept) {
     for (var j = 0; j < employees.length; j++) {
-      if (String(employees[j].role).toUpperCase() === targetRole && employees[j].email) {
+      if (String(employees[j].role).toUpperCase() === 'MANAGER' &&
+          String(employees[j].department || '').trim() === reqDept &&
+          employees[j].email) {
         emails.push(employees[j].email);
+      }
+    }
+  }
+  // Priority 3: Fallback to MD (for MANAGER requests or departments without an assigned manager)
+  if (emails.length === 0) {
+    for (var k = 0; k < employees.length; k++) {
+      if (String(employees[k].role).toUpperCase() === 'MD' && employees[k].email) {
+        emails.push(employees[k].email);
       }
     }
   }

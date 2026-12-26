@@ -167,6 +167,34 @@ function hasDateOverlap(empId, startIso, endIso, excludeRequestId, existingReque
 }
 
 /**
+ * Checks if an employee/request falls under a Manager's department or direct approver scope.
+ */
+function buildEmployeeMap(employees) {
+  var map = {};
+  for (var i = 0; i < employees.length; i++) {
+    map[normalizeEmpId(employees[i].emp_id)] = employees[i];
+  }
+  return map;
+}
+
+function isCompanyWideActor(actor) {
+  return Boolean(actor && (actor.role === 'MD' || actor.role === 'ADMIN' || actor.isAdmin));
+}
+
+function isManagerTeamMember(actor, targetEmpId, targetDept, reqApproverId, empMap) {
+  if (!actor || actor.role !== 'MANAGER') return false;
+  var actorId = normalizeEmpId(actor.empId);
+  var cleanTarget = normalizeEmpId(targetEmpId);
+  if (cleanTarget === actorId) return true;
+  if (reqApproverId && normalizeEmpId(reqApproverId) === actorId) return true;
+  var empRec = empMap ? empMap[cleanTarget] : null;
+  if (empRec && normalizeEmpId(empRec.approver_emp_id) === actorId) return true;
+  var empDept = String(targetDept || (empRec && empRec.department) || '').trim();
+  if (empDept && actor.department && empDept === String(actor.department).trim()) return true;
+  return false;
+}
+
+/**
  * Returns full initial state scoped safely to actor's role & department (PDPA-masked).
  */
 function handleGetBootstrap(actor, payload) {
@@ -184,9 +212,16 @@ function handleGetBootstrap(actor, payload) {
     return String(r.is_deleted).toUpperCase() !== 'TRUE';
   });
 
-  var isPrivileged = actor.role === 'MANAGER' || actor.role === 'MD' || actor.role === 'ADMIN' || actor.isAdmin;
+  var empMap = buildEmployeeMap(allEmployees);
+  var isCompanyWide = isCompanyWideActor(actor);
+  var isManager = actor.role === 'MANAGER' && !isCompanyWide;
+  var isPrivileged = isCompanyWide || isManager;
+
   var visibleRequests = allRequests.filter(function (req) {
-    if (isPrivileged) return true;
+    if (isCompanyWide) return true;
+    if (isManager) {
+      return isManagerTeamMember(actor, req.emp_id, req.department, req.approver_emp_id, empMap);
+    }
     return normalizeEmpId(req.emp_id) === actor.empId || String(req.department || '') === actor.department;
   }).map(function (req) {
     var isOwner = normalizeEmpId(req.emp_id) === actor.empId;
@@ -204,7 +239,13 @@ function handleGetBootstrap(actor, payload) {
     return copy;
   });
 
-  var directory = allEmployees.map(function (e) {
+  var scopedEmployees = isManager
+    ? allEmployees.filter(function (e) {
+        return isManagerTeamMember(actor, e.emp_id, e.department, e.approver_emp_id, empMap);
+      })
+    : allEmployees;
+
+  var directory = scopedEmployees.map(function (e) {
     return {
       emp_id: normalizeEmpId(e.emp_id),
       username: String(e.username || ''),
