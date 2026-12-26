@@ -26,7 +26,7 @@
 
     var contentHtml = '';
     if (activeSubTab === 'SETTINGS') contentHtml = renderSettingsTab(st.settings || {});
-    else if (activeSubTab === 'HOLIDAYS') contentHtml = renderHolidaysTab(st.holidays || []);
+    else if (activeSubTab === 'HOLIDAYS') contentHtml = LMI.AdminHolidays ? LMI.AdminHolidays.render(st.holidays || []) : '';
     else if (activeSubTab === 'TYPES') contentHtml = renderLeaveTypesTab(st.leaveTypes || []);
     else if (activeSubTab === 'OVERRIDES') contentHtml = LMI.AdminOverrides ? LMI.AdminOverrides.render(st) : '';
     else contentHtml = renderEmployeesTab(st.employees || []);
@@ -118,49 +118,6 @@
     );
   }
 
-  function renderHolidaysTab(holidays) {
-    var rows = holidays.slice().sort(function (a, b) {
-      return String(a.holiday_date).localeCompare(String(b.holiday_date));
-    }).map(function (h) {
-      var dObj = new Date(h.holiday_date + 'T00:00:00');
-      var isSat = dObj.getDay() === 6;
-      return (
-        '<tr class="border-b border-[var(--outline-soft)] text-sm">' +
-          '<td class="py-2.5 pr-2 font-mono-num">' + LMI.escHtml(h.holiday_date) + ' (' + LMI.fmtThaiDate(h.holiday_date) + ')</td>' +
-          '<td class="py-2.5 px-2 font-semibold">' + LMI.escHtml(h.holiday_name) + (isSat ? ' <span class="px-2 py-0.5 rounded-full text-[10px] pill-peach">เสาร์หยุดพิเศษ</span>' : '') + '</td>' +
-          '<td class="py-2.5 pl-2 text-right">' +
-            '<button type="button" data-del-hol="' + LMI.escHtml(h.holiday_id) + '" data-hol-date="' + LMI.escHtml(h.holiday_date) + '" data-hol-name="' + LMI.escHtml(h.holiday_name) + '" class="lmi-btn-danger !px-2.5 !text-xs">ปิดใช้งาน</button>' +
-          '</td>' +
-        '</tr>'
-      );
-    }).join('');
-
-    return (
-      '<div class="space-y-4">' +
-        '<div class="lmi-card p-4 flex flex-wrap items-center justify-between gap-2 bg-[var(--sidebar)]">' +
-          '<div><div class="font-bold text-sm">⚡ เครื่องมือนำเข้าวันหยุดประจำปีแบบครั้งเดียว</div>' +
-          '<div class="text-xs text-[var(--muted)]">ดึงวันหยุดราชการไทยประจำปีเป็นค่าตั้งต้น หรืออัปโหลดไฟล์ Excel / Word (.docx) / ภาพถ่ายประกาศวันหยุด</div></div>' +
-          '<div class="flex flex-wrap gap-2">' +
-            '<button type="button" id="openPresetHolidaysBtn" class="lmi-btn-primary !text-xs">📅 โหลดวันหยุดราชการประจำปี</button>' +
-            '<button type="button" id="openImportHolidaysBtn" class="lmi-btn-secondary !text-xs">📥 นำเข้าจาก Excel / Word / ภาพถ่าย</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">' +
-          '<form id="addHolidayForm" class="lg:col-span-4 lmi-card p-5 space-y-3 h-fit">' +
-            '<h3 class="text-base font-bold m-0">➕ เพิ่มวันหยุดบริษัท / เสาร์หยุดพิเศษ</h3>' +
-            '<div><label class="block text-xs font-semibold mb-1">วันที่หยุด *</label><input type="date" id="holDateInput" class="lmi-input" required /></div>' +
-            '<div><label class="block text-xs font-semibold mb-1">ชื่อวันหยุด *</label><input type="text" id="holNameInput" class="lmi-input" placeholder="เช่น วันเสาร์หยุดประจำเดือน / วันสงกรานต์" required /></div>' +
-            '<button type="submit" class="lmi-btn-primary w-full">บันทึกวันหยุด</button>' +
-          '</form>' +
-          '<div class="lg:col-span-8 lmi-card p-5 overflow-x-auto">' +
-            '<h3 class="text-base font-bold m-0 mb-3">รายการวันหยุดที่เปิดใช้งาน (' + holidays.length + ' วัน)</h3>' +
-            '<table class="w-full text-left border-collapse"><tbody>' + (rows || '<tr><td class="p-4 text-center text-sm text-[var(--muted)]">ยังไม่มีวันหยุด</td></tr>') + '</tbody></table>' +
-          '</div>' +
-        '</div>' +
-      '</div>'
-    );
-  }
-
   function renderLeaveTypesTab(types) {
     var rows = types.slice().sort(function (a, b) { return Number(a.sort_order) - Number(b.sort_order); }).map(function (lt) {
       var active = String(lt.is_active).toUpperCase() !== 'FALSE';
@@ -248,49 +205,8 @@
       });
     }
 
-    var presetHolBtn = document.getElementById('openPresetHolidaysBtn');
-    if (presetHolBtn) presetHolBtn.addEventListener('click', function () {
-      if (LMI.HolidayImporter) LMI.HolidayImporter.openModal('PRESET', LMI.App.state.year);
-    });
-    var importHolBtn = document.getElementById('openImportHolidaysBtn');
-    if (importHolBtn) importHolBtn.addEventListener('click', function () {
-      if (LMI.HolidayImporter) LMI.HolidayImporter.openModal('IMPORT', LMI.App.state.year);
-    });
-
-    var holForm = document.getElementById('addHolidayForm');
-    if (holForm) {
-      holForm.addEventListener('submit', function (ev) {
-        ev.preventDefault();
-        LMI.withButtonLoading(holForm, 'กำลังบันทึกวันหยุด...', async function () {
-          try {
-            await LMI.Api.callGas('saveHoliday', {
-              holiday_date: document.getElementById('holDateInput').value,
-              holiday_name: document.getElementById('holNameInput').value.trim(),
-              is_active: true
-            });
-            LMI.toast('เพิ่มวันหยุดเรียบร้อยแล้ว', 'success');
-            await LMI.App.refreshData(true);
-          } catch (err) { LMI.toast(err.message || 'บันทึกวันหยุดไม่สำเร็จ', 'error'); }
-        });
-      });
-    }
-
-    document.querySelectorAll('[data-del-hol]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        if (!confirm('ปิดใช้งานวันหยุด ' + btn.getAttribute('data-hol-name') + ' ใช่หรือไม่?')) return;
-        LMI.withButtonLoading(btn, 'กำลังปิด...', async function () {
-          try {
-            await LMI.Api.callGas('saveHoliday', {
-              holiday_id: btn.getAttribute('data-del-hol'),
-              holiday_date: btn.getAttribute('data-hol-date'),
-              holiday_name: btn.getAttribute('data-hol-name'),
-              is_active: false
-            });
-            LMI.toast('อัปเดตวันหยุดเรียบร้อยแล้ว', 'success');
-            await LMI.App.refreshData(true);
-          } catch (err) { LMI.toast(err.message || 'ดำเนินการไม่สำเร็จ', 'error'); }
-        });
-      });
+    if (LMI.AdminHolidays) LMI.AdminHolidays.bind(function () {
+      renderAdminView(document.getElementById('mainViewContainer'));
     });
 
     var addLtBtn = document.getElementById('addLeaveTypeBtn');

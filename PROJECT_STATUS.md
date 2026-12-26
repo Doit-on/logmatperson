@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.5.1 (2026-12-26)`
+- **Current Version:** `v1.5.2 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`<stored in GAS ScriptProperties: MASTER_SHEET_ID>`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`<stored in GAS ScriptProperties: WORKSPACE_FOLDER_ID>`) — Restricted (Owner Only)
 
@@ -50,6 +50,8 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.5.2 (2026-12-26)`**:
+  - แยกโมดูลหน้า **ปฏิทินวันหยุดบริษัท** (`assets/js/admin-holidays.js` + `assets/js/admin-view.js`) ให้แยกเป็นแท็บ **ปี พ.ศ. ชัดเจน** (`พ.ศ. 2569`, `พ.ศ. 2570`, ..., `ทุกปี`) พร้อมตัวนับวันหยุดรายปี, สรุปจำนวนวันหยุดนักขัตฤกษ์ vs เสาร์หยุดพิเศษ, ช่องค้นหา, ปุ่มโหลดวันหยุดราชการของปีที่เลือกได้ใน 1 คลิก *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.5.1 (2026-12-26)`**:
   - เพิ่ม **Dropdown เลือกผู้อนุมัติโดยตรง (`approver_emp_id`)** ในหน้าต่างเพิ่ม/แก้ไขพนักงาน + คอลัมน์ **ผู้อนุมัติประจำตัว** ในตารางพนักงาน (`assets/js/admin-view.js`) และแก้บั๊กการกดแก้ไขพนักงานไม่ให้ล้างค่า `approver_emp_id` เดิม
   - แสดงชื่อ **ผู้อนุมัติใบลาของคุณ** บนหน้ายื่นใบลาพนักงาน (`assets/js/config.js` + `assets/js/employee-view.js`) เพื่อความชัดเจนกรณี ผจก.ดูแลหลายสายงาน
