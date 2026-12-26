@@ -33,6 +33,36 @@
     LMI.Auth.runStartupHealthCheck();
   }
 
+  function applyBootstrapSnapshot(d) {
+    state.user = d.user || state.user;
+    state.year = d.year || state.year;
+    state.settings = d.settings || {};
+    state.leaveTypes = d.leaveTypes || [];
+    state.holidays = d.holidays || [];
+    state.quotas = d.quotas || [];
+    state.quotaOverrides = d.quotaOverrides || [];
+    state.requests = d.requests || [];
+    state.employees = d.employees || [];
+    state.onlineCount = d.onlineCount || 1;
+    if (state.settings && state.settings.company_name_th) {
+      document.title = LMI.CONFIG.APP_NAME_TH + ' — ' + state.settings.company_name_th;
+    }
+  }
+
+  function loadSessionCache(empId) {
+    try {
+      var raw = sessionStorage.getItem('lmi_leave_boot_cache');
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && parsed.user && String(parsed.user.emp_id) === String(empId)) return parsed;
+    } catch (e) { /* ignore corrupt cache */ }
+    return null;
+  }
+
+  function saveSessionCache(d) {
+    try { sessionStorage.setItem('lmi_leave_boot_cache', JSON.stringify(d)); } catch (e) { /* quota ignore */ }
+  }
+
   async function enterAppShell(user) {
     state.user = user;
     document.getElementById('landingGateScreen').classList.add('screen-hidden');
@@ -48,7 +78,17 @@
       btn.classList.toggle('active', btn.getAttribute('data-route') === state.activeRoute);
     });
     LMI.Api.renderSyncPill();
-    await refreshData(false);
+
+    // Instant paint from session cache (< 50ms), then silently sync live data in background
+    var cached = user ? loadSessionCache(user.emp_id) : null;
+    if (cached) {
+      applyBootstrapSnapshot(cached);
+      updatePresenceUi();
+      renderCurrentRoute();
+      refreshData(true);
+    } else {
+      await refreshData(false);
+    }
     startHeartbeat();
     if (LMI.Api.getOfflineQueue().length > 0) {
       LMI.Api.openSyncReminderPopup('startup');
@@ -131,20 +171,8 @@
     try {
       var res = await LMI.Api.callGas('bootstrap', { year: state.year });
       var d = res.data || {};
-      state.user = d.user || state.user;
-      state.year = d.year || state.year;
-      state.settings = d.settings || {};
-      state.leaveTypes = d.leaveTypes || [];
-      state.holidays = d.holidays || [];
-      state.quotas = d.quotas || [];
-      state.quotaOverrides = d.quotaOverrides || [];
-      state.requests = d.requests || [];
-      state.employees = d.employees || [];
-      state.onlineCount = d.onlineCount || 1;
-
-      if (state.settings && state.settings.company_name_th) {
-        document.title = LMI.CONFIG.APP_NAME_TH + ' — ' + state.settings.company_name_th;
-      }
+      applyBootstrapSnapshot(d);
+      saveSessionCache(d);
       LMI.Auth.setStoredUser(state.user);
       renderSidebarProfile();
       renderNavVisibility();
@@ -250,13 +278,40 @@
     document.getElementById('tabLoginStaff').addEventListener('click', function () { LMI.Auth.setLoginMode('STAFF'); });
     document.getElementById('tabLoginAdmin').addEventListener('click', function () { LMI.Auth.setLoginMode('ADMIN'); });
     document.getElementById('loginForm').addEventListener('submit', LMI.Auth.handleLoginSubmit);
+    // Hidden IT/Admin setup unlock (?setup=1 OR 5 quick taps on landing version badge)
+    var revealApiSetup = function () {
+      var box = document.getElementById('apiConfigDetails');
+      if (box) { box.classList.remove('hidden'); box.open = true; }
+    };
+    if (/(?:[?&])setup=1(?:&|$)/.test(window.location.search || '')) revealApiSetup();
+    var landVer = document.querySelector('#landingGateScreen [data-app-version]');
+    if (landVer) {
+      var tapCount = 0;
+      var tapTimer = null;
+      landVer.addEventListener('click', function () {
+        tapCount++;
+        clearTimeout(tapTimer);
+        if (tapCount >= 5) {
+          tapCount = 0;
+          revealApiSetup();
+          LMI.toast('เปิดโหมดตั้งค่าการเชื่อมต่อเซิร์ฟเวอร์ (สำหรับผู้ดูแลระบบ)', 'warn');
+        } else {
+          tapTimer = setTimeout(function () { tapCount = 0; }, 2500);
+        }
+      });
+    }
+
     document.getElementById('saveApiUrlBtn').addEventListener('click', function () {
       var btn = document.getElementById('saveApiUrlBtn');
       LMI.withButtonLoading(btn, 'กำลังทดสอบการเชื่อมต่อ...', async function () {
-        var val = document.getElementById('gasApiUrlInput').value.trim();
-        LMI.Api.setApiUrl(val);
-        await LMI.Auth.runStartupHealthCheck();
-        LMI.toast('บันทึกและทดสอบ GAS Web App URL เรียบร้อยแล้ว', 'success');
+        try {
+          var val = document.getElementById('gasApiUrlInput').value.trim();
+          LMI.Api.setApiUrl(val);
+          await LMI.Auth.runStartupHealthCheck();
+          LMI.toast('บันทึกและทดสอบ GAS Web App URL เรียบร้อยแล้ว', 'success');
+        } catch (err) {
+          LMI.toast(err.message || 'รูปแบบ URL ไม่ถูกต้อง', 'error');
+        }
       });
     });
 

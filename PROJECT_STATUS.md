@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.5.3 (2026-12-26)`
+- **Current Version:** `v1.5.4 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`<stored in GAS ScriptProperties: MASTER_SHEET_ID>`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`<stored in GAS ScriptProperties: WORKSPACE_FOLDER_ID>`) — Restricted (Owner Only)
 
@@ -50,6 +50,9 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.5.4 (2026-12-26)`**:
+  - **ซ่อนกล่องตั้งค่าเซิร์ฟเวอร์ GAS บน Landing Page** (`index.html`, `assets/js/app.js`, `assets/js/auth.js`, `assets/js/api.js`) ป้องกัน Endpoint Spoofing/การเผลอแก้ลิงก์ + บังคับรับเฉพาะโดเมน `https://script.google.com/macros/s/.../exec` และเปิดได้เฉพาะ IT/Admin ผ่าน `?setup=1` หรือกดเลขเวอร์ชัน 5 ครั้งติดกัน
+  - **เร่งความเร็วเปิดใช้งาน (< 50ms Instant Paint):** เพิ่ม Session Cache (`Stale-While-Revalidate`) ใน `assets/js/app.js` แสดงหน้าจอทันทีขณะซิงค์ข้อมูลสดจาก GAS เบื้องหลัง และล้างทิ้งอัตโนมัติทันทีเมื่อ Logout ตามมาตรฐาน PDPA *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.5.3 (2026-12-26)`**:
   - เพิ่มปุ่ม **แสดง / ซ่อนรหัสผ่าน (👁️ Eye Toggle)** ขนาด 44×44px ที่ช่องรหัสผ่านทุกจุดอัตโนมัติ (หน้าเข้าสู่ระบบพนักงาน/Admin, หน้าเปลี่ยนรหัสผ่าน 3 ช่อง, และช่องรีเซ็ตรหัสผ่านใน Admin) พร้อมรีเซ็ตกลับเป็นซ่อนรหัสอัตโนมัติหลังล็อกอินหรือสลับแท็บ (`assets/js/config.js`, `assets/js/app.js`, `assets/js/auth.js`, `assets/css/theme.css`) *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.5.2 (2026-12-26)`**:

@@ -26,15 +26,26 @@
     if (bar) bar.classList.toggle('hidden', syncState.inFlight === 0);
   }
 
+  function isValidGasUrl(url) {
+    var clean = String(url || '').trim();
+    if (!clean) return true;
+    return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/i.test(clean);
+  }
+
   function getApiUrl() {
     var saved = (localStorage.getItem(LMI.CONFIG.STORAGE_KEYS.API_URL) || '').trim();
-    return saved || (LMI.CONFIG.DEFAULT_API_URL || '').trim();
+    if (saved && isValidGasUrl(saved)) return saved;
+    return (LMI.CONFIG.DEFAULT_API_URL || '').trim();
   }
 
   function setApiUrl(url) {
     var clean = String(url || '').trim();
-    localStorage.setItem(LMI.CONFIG.STORAGE_KEYS.API_URL, clean);
-    return clean;
+    if (!isValidGasUrl(clean)) {
+      throw new Error('อนุญาตเฉพาะลิงก์ Google Apps Script (https://script.google.com/macros/s/.../exec) เท่านั้น');
+    }
+    if (clean) localStorage.setItem(LMI.CONFIG.STORAGE_KEYS.API_URL, clean);
+    else localStorage.removeItem(LMI.CONFIG.STORAGE_KEYS.API_URL);
+    return getApiUrl();
   }
 
   function getToken() {
@@ -339,6 +350,7 @@
   }, 60000);
 
   LMI.Api = {
+    isValidGasUrl: isValidGasUrl,
     getApiUrl: getApiUrl,
     setApiUrl: setApiUrl,
     getToken: getToken,

@@ -112,11 +112,10 @@
     } else if (res.code === 'ERR_NO_API_URL') {
       pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-peach';
       pill.textContent = '⚙️ กรุณาตั้งค่า GAS Web App URL ด้านล่างก่อนเข้าสู่ระบบ';
-      if (connBox) connBox.open = true;
+      if (connBox) { connBox.classList.remove('hidden'); connBox.open = true; }
     } else {
       pill.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold pill-error';
       pill.textContent = '🔴 ' + (res.code || 'ERR_OFFLINE') + ' — ' + (res.message || 'เชื่อมต่อไม่ได้');
-      if (connBox) connBox.open = true;
     }
   }
 
@@ -154,7 +153,7 @@
     if (!LMI.Api.getApiUrl()) {
       showLoginError('กรุณาตั้งค่า Google Apps Script Web App URL ในเมนูตั้งค่าการเชื่อมต่อด้านล่างก่อนครับ');
       var connBox = document.getElementById('apiConfigDetails');
-      if (connBox) connBox.open = true;
+      if (connBox) { connBox.classList.remove('hidden'); connBox.open = true; }
       return;
     }
 
@@ -204,6 +203,7 @@
     }
     LMI.Api.setToken('');
     setStoredUser(null);
+    sessionStorage.removeItem('lmi_leave_boot_cache');
     LMI.Api.setFormDirty(false);
     if (LMI.FileViewer) LMI.FileViewer.clearCache();
     LMI.App.showLandingGate();
@@ -212,6 +212,7 @@
   function handleSessionExpired() {
     LMI.Api.setToken('');
     setStoredUser(null);
+    sessionStorage.removeItem('lmi_leave_boot_cache');
     LMI.App.showLandingGate();
     showLoginError('เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
   }
