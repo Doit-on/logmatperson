@@ -307,6 +307,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     LMI.Auth.initTheme();
+    if (LMI.enhancePasswordInputs) LMI.enhancePasswordInputs(document);
     bindGlobalEvents();
 
     var token = LMI.Api.getToken();

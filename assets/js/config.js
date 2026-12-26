@@ -14,9 +14,9 @@
     COMPANY_NAME_TH: 'บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด',
     COMPANY_NAME_EN: 'Logmat Integration Co., Ltd.',
     ENTITY_ID: 'ENT-LMI',
-    LOGO_URL: 'assets/img/lmi-logo.png?v=1.5.2',
+    LOGO_URL: 'assets/img/lmi-logo.png?v=1.5.3',
     DEFAULT_API_URL: 'https://script.google.com/macros/s/AKfycbyeFtFQEg39wfJdJ2G1n0bgZlRsVzjKFCZDqhCdfKvP4xoVPUUgi2OtwnfzyazgS3QE4w/exec',
-    APP_VERSION: 'v1.5.2',
+    APP_VERSION: 'v1.5.3',
     APP_UPDATED: '2026-12-26',
     TIMEZONE: 'Asia/Bangkok',
     STORAGE_KEYS: {
@@ -190,6 +190,56 @@
       backdrop.addEventListener('click', function (ev) {
         if (ev.target === backdrop) LMI.closeModal();
       });
+    }
+    if (LMI.enhancePasswordInputs) LMI.enhancePasswordInputs(root);
+  };
+
+  /**
+   * Auto-attaches an accessible eye toggle (show/hide) to every password input inside root.
+   */
+  LMI.enhancePasswordInputs = function (root) {
+    var scope = root || document;
+    var inputs = scope.querySelectorAll('input[type="password"]');
+    for (var i = 0; i < inputs.length; i++) {
+      var inp = inputs[i];
+      if (inp.dataset.pwEnhanced) continue;
+      inp.dataset.pwEnhanced = '1';
+      var wrap = document.createElement('div');
+      wrap.className = 'pw-field-wrap';
+      inp.parentNode.insertBefore(wrap, inp);
+      wrap.appendChild(inp);
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pw-toggle-btn';
+      btn.setAttribute('aria-label', 'แสดงรหัสผ่าน');
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('title', 'แสดง / ซ่อนรหัสผ่าน');
+      btn.innerHTML = '<span class="material-symbols-outlined text-lg">visibility</span>';
+      (function (targetInput, toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          var showing = targetInput.type === 'text';
+          targetInput.type = showing ? 'password' : 'text';
+          toggleBtn.setAttribute('aria-pressed', String(!showing));
+          toggleBtn.setAttribute('aria-label', showing ? 'แสดงรหัสผ่าน' : 'ซ่อนรหัสผ่าน');
+          var ico = toggleBtn.querySelector('.material-symbols-outlined');
+          if (ico) ico.textContent = showing ? 'visibility' : 'visibility_off';
+        });
+      })(inp, btn);
+      wrap.appendChild(btn);
+    }
+  };
+
+  LMI.resetPasswordVisibility = function (inp) {
+    if (!inp) return;
+    inp.type = 'password';
+    var wrap = inp.parentNode;
+    var btn = wrap && wrap.querySelector ? wrap.querySelector('.pw-toggle-btn') : null;
+    if (btn) {
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', 'แสดงรหัสผ่าน');
+      var ico = btn.querySelector('.material-symbols-outlined');
+      if (ico) ico.textContent = 'visibility';
     }
   };
 

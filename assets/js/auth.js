@@ -32,6 +32,7 @@
     if (pwInp) {
       pwInp.placeholder = isAdmin ? 'กรอกรหัสผ่านผู้ดูแลระบบ' : 'กรอกรหัสพนักงาน 5 หลัก';
       pwInp.value = '';
+      if (LMI.resetPasswordVisibility) LMI.resetPasswordVisibility(pwInp);
     }
     showLoginError('');
   }
@@ -169,7 +170,10 @@
       }, { skipAuth: true });
       LMI.Api.setToken(res.data.token);
       setStoredUser(res.data.user);
-      if (passInput) passInput.value = '';
+      if (passInput) {
+        passInput.value = '';
+        if (LMI.resetPasswordVisibility) LMI.resetPasswordVisibility(passInput);
+      }
       await LMI.App.enterAppShell(res.data.user);
       LMI.toast('ยินดีต้อนรับ ' + res.data.user.full_name, 'success');
     } catch (err) {

@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.5.2 (2026-12-26)`
+- **Current Version:** `v1.5.3 (2026-12-26)`
 - **Target Google Sheet:** `Logmat Personel` (`<stored in GAS ScriptProperties: MASTER_SHEET_ID>`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`<stored in GAS ScriptProperties: WORKSPACE_FOLDER_ID>`) — Restricted (Owner Only)
 
@@ -50,6 +50,8 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.5.3 (2026-12-26)`**:
+  - เพิ่มปุ่ม **แสดง / ซ่อนรหัสผ่าน (👁️ Eye Toggle)** ขนาด 44×44px ที่ช่องรหัสผ่านทุกจุดอัตโนมัติ (หน้าเข้าสู่ระบบพนักงาน/Admin, หน้าเปลี่ยนรหัสผ่าน 3 ช่อง, และช่องรีเซ็ตรหัสผ่านใน Admin) พร้อมรีเซ็ตกลับเป็นซ่อนรหัสอัตโนมัติหลังล็อกอินหรือสลับแท็บ (`assets/js/config.js`, `assets/js/app.js`, `assets/js/auth.js`, `assets/css/theme.css`) *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.5.2 (2026-12-26)`**:
   - แยกโมดูลหน้า **ปฏิทินวันหยุดบริษัท** (`assets/js/admin-holidays.js` + `assets/js/admin-view.js`) ให้แยกเป็นแท็บ **ปี พ.ศ. ชัดเจน** (`พ.ศ. 2569`, `พ.ศ. 2570`, ..., `ทุกปี`) พร้อมตัวนับวันหยุดรายปี, สรุปจำนวนวันหยุดนักขัตฤกษ์ vs เสาร์หยุดพิเศษ, ช่องค้นหา, ปุ่มโหลดวันหยุดราชการของปีที่เลือกได้ใน 1 คลิก *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.5.1 (2026-12-26)`**:
