@@ -54,7 +54,21 @@
     var rowsHtml = filtered.map(function (r) {
       var meta = LMI.CONFIG.STATUS_META[r.status] || { label: r.status, pill: 'pill-butter' };
       var allowDecide = canCurrentUserDecide(r, actor);
-      var targetRoleTh = r.emp_role === 'MANAGER' ? 'กรรมการผู้จัดการ (MD)' : 'ผู้จัดการ';
+      var targetRoleTh = r.emp_role === 'MD'
+        ? 'แจ้งเพื่อทราบ (MD)'
+        : (r.emp_role === 'MANAGER' ? 'กรรมการผู้จัดการ (MD)' : 'ผู้จัดการ');
+      var isWaiting = r.status === 'PENDING' || r.status === 'CANCEL_REQUESTED';
+      var isSelfReq = String(r.emp_id) === String(actor.emp_id);
+      var lockBadgeHtml = '';
+      if (!allowDecide && isWaiting) {
+        if (isSelfReq) {
+          lockBadgeHtml = '<span class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[var(--sidebar)] text-[var(--muted)] border border-[var(--outline-soft)]">🔒 อนุมัติตนเองไม่ได้</span>';
+        } else if (r.emp_role === 'MANAGER') {
+          lockBadgeHtml = '<span class="px-2 py-1 rounded-lg text-[11px] font-semibold pill-butter" title="ใบลาของผู้จัดการต้องใช้บัญชีกรรมการผู้จัดการ (MD) อนุมัติ">🔒 เฉพาะ MD อนุมัติ</span>';
+        } else {
+          lockBadgeHtml = '<span class="px-2 py-1 rounded-lg text-[11px] font-semibold bg-[var(--sidebar)] text-[var(--muted)] border border-[var(--outline-soft)]">🔒 ไม่มีสิทธิ์อนุมัติ</span>';
+        }
+      }
       var durLabel = LMI.CONFIG.DURATION_LABELS[r.duration_mode] || 'เต็มวัน';
       if (r.duration_mode === 'HOURS') durLabel += ' (' + LMI.fmtNum(r.hours_count) + ' ชม.)';
 
@@ -62,7 +76,7 @@
         '<tr class="border-b border-[var(--outline-soft)] text-sm">' +
           '<td class="py-3 pr-2">' +
             '<div class="font-mono-num text-xs font-bold">' + LMI.escHtml(r.request_id) + '</div>' +
-            '<div class="text-[11px] text-[var(--muted)]">ผู้อนุมัติ: ' + LMI.escHtml(targetRoleTh) + '</div>' +
+            '<div class="text-[11px] text-[var(--muted)]">' + (r.emp_role === 'MD' ? 'รูปแบบ: ' : 'ผู้อนุมัติ: ') + LMI.escHtml(targetRoleTh) + '</div>' +
           '</td>' +
           '<td class="py-3 px-2">' +
             '<div class="font-semibold">' + LMI.escHtml(r.emp_name) + '</div>' +
@@ -87,10 +101,10 @@
             (r.approver_name ? '<div class="text-[11px] text-[var(--muted)] mt-0.5">โดย: ' + LMI.escHtml(r.approver_name) + '</div>' : '') +
           '</td>' +
           '<td class="py-3 pl-2 text-right whitespace-nowrap">' +
-            '<div class="inline-flex flex-wrap justify-end gap-1">' +
+            '<div class="inline-flex flex-wrap items-center justify-end gap-1">' +
               (allowDecide
                 ? '<button type="button" data-decide-req="' + LMI.escHtml(r.request_id) + '" class="lmi-btn-primary !px-2.5 !text-xs">พิจารณาอนุมัติ</button>'
-                : '') +
+                : lockBadgeHtml) +
               '<button type="button" data-a4-req="' + LMI.escHtml(r.request_id) + '" class="lmi-btn-secondary !px-2.5 !text-xs">พิมพ์ A4</button>' +
               ((actor.is_admin || actor.role === 'MD' || actor.role === 'MANAGER')
                 ? '<button type="button" data-softdel-req="' + LMI.escHtml(r.request_id) + '" class="lmi-btn-danger !px-2.5 !text-xs" aria-label="ลบรายการ">ลบ</button>'
