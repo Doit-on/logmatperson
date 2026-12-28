@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.5.4 (2026-12-26)`
+- **Current Version:** `v1.6.0 (2026-12-28)`
 - **Target Google Sheet:** `Logmat Personel` (`<stored in GAS ScriptProperties: MASTER_SHEET_ID>`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`<stored in GAS ScriptProperties: WORKSPACE_FOLDER_ID>`) — Restricted (Owner Only)
 
@@ -50,6 +50,9 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.6.0 (2026-12-28)`**:
+  - บันทึก Project UI Skills ทั้ง 2 ตัวลงใน `.agents/skills/bento-grid-ui/SKILL.md` และ `.agents/skills/neumorphism-soft-ui/SKILL.md`
+  - เพิ่ม **Multi-Style UI Switcher (`assets/css/ui-styles.css`, `index.html`, `assets/js/auth.js`, `assets/js/app.js`, `assets/js/dashboard-view.js`, `assets/js/employee-view.js`)** ให้ผู้ใช้สลับหน้าตาเว็บแอปได้ทันที 3 สไตล์ (`🎨 Pastel` / `⬛ Bento Grid` / `🫧 Soft UI`) ทั้งบน Landing Page และแถบด้านบน พร้อมรองรับ Dark Mode, จำค่าใน `localStorage`, ปรับสีกราฟ Chart.js อัตโนมัติ, และคงใบพิมพ์ A4 ขาวสะอาด TH Sarabun 100% *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.5.4 (2026-12-26)`**:
   - **ซ่อนกล่องตั้งค่าเซิร์ฟเวอร์ GAS บน Landing Page** (`index.html`, `assets/js/app.js`, `assets/js/auth.js`, `assets/js/api.js`) ป้องกัน Endpoint Spoofing/การเผลอแก้ลิงก์ + บังคับรับเฉพาะโดเมน `https://script.google.com/macros/s/.../exec` และเปิดได้เฉพาะ IT/Admin ผ่าน `?setup=1` หรือกดเลขเวอร์ชัน 5 ครั้งติดกัน
   - **เร่งความเร็วเปิดใช้งาน (< 50ms Instant Paint):** เพิ่ม Session Cache (`Stale-While-Revalidate`) ใน `assets/js/app.js` แสดงหน้าจอทันทีขณะซิงค์ข้อมูลสดจาก GAS เบื้องหลัง และล้างทิ้งอัตโนมัติทันทีเมื่อ Logout ตามมาตรฐาน PDPA *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*

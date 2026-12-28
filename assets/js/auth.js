@@ -71,13 +71,34 @@
   }
 
   /**
-   * Dark Mode toggle persisted in localStorage.
+   * Dark Mode & Multi-Style UI Switcher (pastel | bento | neumorphism) persisted in localStorage.
    */
   function initTheme() {
     var saved = localStorage.getItem(LMI.CONFIG.STORAGE_KEYS.THEME);
     if (saved === 'dark') document.documentElement.classList.add('dark');
     else document.documentElement.classList.remove('dark');
     updateThemeIcons();
+
+    var savedStyle = localStorage.getItem(LMI.CONFIG.STORAGE_KEYS.UI_STYLE) || 'pastel';
+    setUiStyle(savedStyle, true);
+  }
+
+  function setUiStyle(styleName, silent) {
+    var valid = ['pastel', 'bento', 'neumorphism'];
+    var next = valid.indexOf(styleName) !== -1 ? styleName : 'pastel';
+    document.documentElement.setAttribute('data-ui-style', next);
+    localStorage.setItem(LMI.CONFIG.STORAGE_KEYS.UI_STYLE, next);
+    var selects = document.querySelectorAll('[data-ui-style-select]');
+    for (var i = 0; i < selects.length; i++) {
+      selects[i].value = next;
+    }
+    if (!silent) {
+      var names = { pastel: 'Pastel Minimal (LMI)', bento: 'Bento Grid UI', neumorphism: 'Neumorphism (Soft UI)' };
+      LMI.toast('เปลี่ยนสไตล์หน้าตาเป็น ' + (names[next] || next), 'success');
+      if (LMI.App && LMI.App.state && LMI.App.state.user && LMI.App.state.activeRoute === 'DASHBOARD') {
+        LMI.App.setRoute('DASHBOARD');
+      }
+    }
   }
 
   function toggleTheme() {
@@ -326,6 +347,7 @@
     setStoredUser: setStoredUser,
     openPdpaModal: openPdpaModal,
     initTheme: initTheme,
+    setUiStyle: setUiStyle,
     toggleTheme: toggleTheme,
     runStartupHealthCheck: runStartupHealthCheck,
     handleLoginSubmit: handleLoginSubmit,

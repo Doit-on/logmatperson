@@ -52,10 +52,10 @@
         '</div>' +
 
         '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
-          kpiCard('พนักงานที่ลาวันนี้', LMI.fmtNum(onLeaveToday.length, 0), 'คน', 'pill-peach', 'today') +
-          kpiCard('รายการรออนุมัติ', LMI.fmtNum(pendingList.length, 0), 'รายการ', 'pill-butter', 'pending_actions') +
-          kpiCard('รายการที่อนุมัติแล้ว', LMI.fmtNum(approvedList.length, 0), 'รายการ', 'pill-sage', 'verified') +
-          kpiCard('วันลาสะสมรวม (อนุมัติ)', LMI.fmtNum(totalApprovedDays), 'วัน', 'bg-[var(--sidebar)]', 'summarize') +
+          kpiCard('พนักงานที่ลาวันนี้', LMI.fmtNum(onLeaveToday.length, 0), 'คน', 'pill-peach', 'today', true) +
+          kpiCard('รายการรออนุมัติ', LMI.fmtNum(pendingList.length, 0), 'รายการ', 'pill-butter', 'pending_actions', false) +
+          kpiCard('รายการที่อนุมัติแล้ว', LMI.fmtNum(approvedList.length, 0), 'รายการ', 'pill-sage', 'verified', false) +
+          kpiCard('วันลาสะสมรวม (อนุมัติ)', LMI.fmtNum(totalApprovedDays), 'วัน', 'bg-[var(--sidebar)]', 'summarize', false) +
         '</div>' +
 
         '<div class="lmi-card p-5">' +
@@ -89,9 +89,9 @@
     }
   }
 
-  function kpiCard(title, value, unit, badgeClass, icon) {
+  function kpiCard(title, value, unit, badgeClass, icon, isHero) {
     return (
-      '<div class="lmi-card p-4 flex items-center justify-between gap-3">' +
+      '<div class="lmi-card ' + (isHero ? 'bento-hero-card ' : '') + 'p-4 flex items-center justify-between gap-3">' +
         '<div>' +
           '<div class="text-xs text-[var(--muted)] font-semibold">' + LMI.escHtml(title) + '</div>' +
           '<div class="text-2xl font-bold font-mono-num mt-1">' + LMI.escHtml(value) + ' <span class="text-xs font-normal text-[var(--muted)]">' + LMI.escHtml(unit) + '</span></div>' +
@@ -135,7 +135,10 @@
     var labels = Object.keys(bucket);
     var values = labels.map(function (k) { return bucket[k]; });
     var isDark = document.documentElement.classList.contains('dark');
+    var uiStyle = document.documentElement.getAttribute('data-ui-style') || 'pastel';
     var tickColor = isDark ? '#F5EFEA' : '#193629';
+    var barBg = uiStyle === 'bento' ? '#22C55E' : (uiStyle === 'neumorphism' ? '#F25939' : '#9CC20C');
+    var barBorder = uiStyle === 'bento' ? '#0A0A0A' : (uiStyle === 'neumorphism' ? '#DC4829' : '#264336');
 
     chartInstance = new Chart(canvas.getContext('2d'), {
       type: 'bar',
@@ -144,10 +147,10 @@
         datasets: [{
           label: 'จำนวนวันลาสะสม (วัน)',
           data: values,
-          backgroundColor: '#9CC20C',
-          borderColor: '#264336',
-          borderWidth: 1.5,
-          borderRadius: 8
+          backgroundColor: barBg,
+          borderColor: barBorder,
+          borderWidth: uiStyle === 'bento' ? 0 : 1.5,
+          borderRadius: uiStyle === 'bento' ? 12 : 8
         }]
       },
       options: {

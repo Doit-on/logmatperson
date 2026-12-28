@@ -6,8 +6,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://drive.google.com https://lh3.googleusercontent.com; frame-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com;" />
   <meta name="theme-color" content="#264336" />
   <title>ระบบแจ้งลาหยุดพนักงาน — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (LMI)</title>
-  <link rel="icon" type="image/png" href="assets/img/lmi-logo.png?v=1.5.4" />
-  <link rel="manifest" href="manifest.json?v=1.5.4" />
+  <link rel="icon" type="image/png" href="assets/img/lmi-logo.png?v=1.6.0" />
+  <link rel="manifest" href="manifest.json?v=1.6.0" />
 
   <!-- Whitelisted CDNs ONLY (Master Standard v2.2.6 Profile A) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,8 +18,9 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
 
-  <link rel="stylesheet" href="assets/css/theme.css?v=1.5.4" />
-  <link rel="stylesheet" href="assets/css/print-a4.css?v=1.5.4" />
+  <link rel="stylesheet" href="assets/css/theme.css?v=1.6.0" />
+  <link rel="stylesheet" href="assets/css/ui-styles.css?v=1.6.0" />
+  <link rel="stylesheet" href="assets/css/print-a4.css?v=1.6.0" />
 </head>
 <body>
   <!-- Global Top Progress Bar while communicating with GAS -->
@@ -33,6 +34,11 @@
       <div class="flex items-start justify-between gap-2">
         <div data-lmi-logo="44"></div>
         <div class="flex items-center gap-1.5">
+          <select data-ui-style-select class="ui-style-select" aria-label="เลือกสไตล์หน้าตาเว็บแอป" title="สลับสไตล์ UI">
+            <option value="pastel">🎨 Pastel</option>
+            <option value="bento">⬛ Bento</option>
+            <option value="neumorphism">🫧 Soft UI</option>
+          </select>
           <button type="button" data-open-manual class="lmi-btn-secondary !px-2.5 !min-w-[44px]" aria-label="เปิดคู่มือการใช้งานระบบ" title="คู่มือการใช้งาน">
             <span class="material-symbols-outlined text-lg">help</span>
           </button>
@@ -98,7 +104,7 @@
           <button type="button" data-open-pdpa class="underline font-semibold !min-h-[44px] px-1" aria-label="นโยบายคุ้มครองข้อมูลส่วนบุคคล PDPA">
             🔒 มาตรฐานคุ้มครองข้อมูลส่วนบุคคล (PDPA)
           </button>
-          <span class="font-mono-num text-[var(--muted)]" data-app-version>v1.5.4 (2026-12-26)</span>
+          <span class="font-mono-num text-[var(--muted)]" data-app-version>v1.6.0 (2026-12-28)</span>
         </div>
       </div>
     </div>
@@ -169,7 +175,7 @@
         </button>
         <div class="flex items-center justify-between text-[11px] text-[var(--muted)] px-1">
           <button type="button" data-open-pdpa class="underline !min-h-[44px]" aria-label="นโยบายคุ้มครองข้อมูลส่วนบุคคล PDPA">🔒 PDPA</button>
-          <span class="font-mono-num" data-app-version>v1.5.4 (2026-12-26)</span>
+          <span class="font-mono-num" data-app-version>v1.6.0 (2026-12-28)</span>
         </div>
       </div>
     </aside>
@@ -199,6 +205,11 @@
             <span class="material-symbols-outlined text-base">refresh</span>
             <span class="hidden md:inline">ดึงข้อมูลล่าสุด</span>
           </button>
+          <select data-ui-style-select class="ui-style-select" aria-label="เลือกสไตล์หน้าตาเว็บแอป" title="สลับสไตล์ UI (Pastel / Bento Grid / Soft UI)">
+            <option value="pastel">🎨 Pastel</option>
+            <option value="bento">⬛ Bento</option>
+            <option value="neumorphism">🫧 Soft UI</option>
+          </select>
           <button type="button" data-open-manual class="lmi-btn-secondary !px-2.5 !min-w-[44px] !text-xs" aria-label="เปิดคู่มือการใช้งานระบบ" title="คู่มือการใช้งาน">
             <span class="material-symbols-outlined text-base">help</span>
             <span class="hidden md:inline">คู่มือ</span>
@@ -220,22 +231,22 @@
   <div id="a4PrintRoot"></div>
 
   <!-- Modular Classic Scripts (Zero-Build: works on file://, GitHub Pages, Netlify) -->
-  <script src="assets/js/config.js?v=1.5.4"></script>
-  <script src="assets/js/signature-pad.js?v=1.5.4"></script>
-  <script src="assets/js/leave-calc.js?v=1.5.4"></script>
-  <script src="assets/js/api.js?v=1.5.4"></script>
-  <script src="assets/js/file-viewer.js?v=1.5.4"></script>
-  <script src="assets/js/auth.js?v=1.5.4"></script>
-  <script src="assets/js/employee-view.js?v=1.5.4"></script>
-  <script src="assets/js/dashboard-view.js?v=1.5.4"></script>
-  <script src="assets/js/hr-approval-view.js?v=1.5.4"></script>
-  <script src="assets/js/executive-report.js?v=1.5.4"></script>
-  <script src="assets/js/reports-view.js?v=1.5.4"></script>
-  <script src="assets/js/holiday-importer.js?v=1.5.4"></script>
-  <script src="assets/js/admin-holidays.js?v=1.5.4"></script>
-  <script src="assets/js/admin-overrides.js?v=1.5.4"></script>
-  <script src="assets/js/admin-view.js?v=1.5.4"></script>
-  <script src="assets/js/user-manual.js?v=1.5.4"></script>
-  <script src="assets/js/app.js?v=1.5.4"></script>
+  <script src="assets/js/config.js?v=1.6.0"></script>
+  <script src="assets/js/signature-pad.js?v=1.6.0"></script>
+  <script src="assets/js/leave-calc.js?v=1.6.0"></script>
+  <script src="assets/js/api.js?v=1.6.0"></script>
+  <script src="assets/js/file-viewer.js?v=1.6.0"></script>
+  <script src="assets/js/auth.js?v=1.6.0"></script>
+  <script src="assets/js/employee-view.js?v=1.6.0"></script>
+  <script src="assets/js/dashboard-view.js?v=1.6.0"></script>
+  <script src="assets/js/hr-approval-view.js?v=1.6.0"></script>
+  <script src="assets/js/executive-report.js?v=1.6.0"></script>
+  <script src="assets/js/reports-view.js?v=1.6.0"></script>
+  <script src="assets/js/holiday-importer.js?v=1.6.0"></script>
+  <script src="assets/js/admin-holidays.js?v=1.6.0"></script>
+  <script src="assets/js/admin-overrides.js?v=1.6.0"></script>
+  <script src="assets/js/admin-view.js?v=1.6.0"></script>
+  <script src="assets/js/user-manual.js?v=1.6.0"></script>
+  <script src="assets/js/app.js?v=1.6.0"></script>
 </body>
 </html>

@@ -14,10 +14,10 @@
     COMPANY_NAME_TH: 'บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด',
     COMPANY_NAME_EN: 'Logmat Integration Co., Ltd.',
     ENTITY_ID: 'ENT-LMI',
-    LOGO_URL: 'assets/img/lmi-logo.png?v=1.5.4',
+    LOGO_URL: 'assets/img/lmi-logo.png?v=1.6.0',
     DEFAULT_API_URL: 'https://script.google.com/macros/s/AKfycbyeFtFQEg39wfJdJ2G1n0bgZlRsVzjKFCZDqhCdfKvP4xoVPUUgi2OtwnfzyazgS3QE4w/exec',
-    APP_VERSION: 'v1.5.4',
-    APP_UPDATED: '2026-12-26',
+    APP_VERSION: 'v1.6.0',
+    APP_UPDATED: '2026-12-28',
     TIMEZONE: 'Asia/Bangkok',
     STORAGE_KEYS: {
       API_URL: 'lmi_leave_gas_url',
@@ -25,6 +25,7 @@
       SESSION_USER: 'lmi_leave_session_user',
       OFFLINE_QUEUE: 'lmi_leave_offline_queue',
       THEME: 'lmi_leave_theme',
+      UI_STYLE: 'lmi_leave_ui_style',
       LAST_SYNC: 'lmi_leave_last_sync'
     },
     REQUEST_TIMEOUT_MS: 30000,

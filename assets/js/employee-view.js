@@ -42,8 +42,8 @@
             '<span class="text-2xl font-bold font-mono-num" style="color:var(--primary)">' + LMI.fmtNum(q.remaining_days) + '</span>' +
             '<span class="text-xs text-[var(--muted)]">/ ' + LMI.fmtNum(q.quota_days) + ' วัน</span>' +
           '</div>' +
-          '<div class="w-full h-1.5 rounded-full bg-[var(--outline-soft)] overflow-hidden mb-1.5">' +
-            '<div class="h-full rounded-full" style="width:' + pct + '%;background:' + LMI.escHtml(q.color_hex) + '"></div>' +
+          '<div class="lmi-progress-track w-full h-1.5 rounded-full bg-[var(--outline-soft)] overflow-hidden mb-1.5">' +
+            '<div class="lmi-progress-fill h-full rounded-full" style="width:' + pct + '%;background:' + LMI.escHtml(q.color_hex) + '"></div>' +
           '</div>' +
           '<div class="text-[11px] text-[var(--muted)] flex justify-between">' +
             '<span>ใช้ไป ' + LMI.fmtNum(q.used_days) + ' วัน</span>' +

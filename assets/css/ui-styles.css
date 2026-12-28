@@ -1,0 +1,306 @@
+/* ============================================================================
+ * LMI Leave System — Multi-Style UI Engine (Pastel | Bento Grid | Neumorphism)
+ * Built from .agents/skills/bento-grid-ui/SKILL.md & neumorphism-soft-ui/SKILL.md
+ * Preserves Sarabun typography, >= 44px touch targets, Dark Mode & A4 Print
+ * ============================================================================ */
+
+/* ----------------------------------------------------------------------------
+ * 1. BENTO GRID UI (High-Contrast Flat Widgets: White #FFF vs Black #0A0A0A)
+ * ---------------------------------------------------------------------------- */
+html[data-ui-style="bento"] {
+  --bg-canvas: #D9DCE1;
+  --card-light: #FFFFFF;
+  --card-dark: #0A0A0A;
+  --accent-green: #22C55E;
+  --accent-coral: #FF5A45;
+  --accent-purple: #9B8CFF;
+
+  --surface: #D9DCE1;
+  --card: #FFFFFF;
+  --sidebar: #FFFFFF;
+  --outline: #C6CCD4;
+  --outline-soft: #E5E8EE;
+  --text: #111111;
+  --muted: #525866;
+
+  --primary: #0A0A0A;
+  --primary-hover: #242428;
+  --primary-fg: #FFFFFF;
+
+  --sage-bg: #DCFCE7;
+  --sage-fg: #14532D;
+  --peach-bg: #FFE4DF;
+  --peach-fg: #7F1D1D;
+  --butter-bg: #FEF3C7;
+  --butter-fg: #78350F;
+}
+
+html.dark[data-ui-style="bento"] {
+  --surface: #0A0A0A;
+  --card: #161619;
+  --sidebar: #111114;
+  --outline: #2C2C32;
+  --outline-soft: #232329;
+  --text: #FFFFFF;
+  --muted: #A1A1AA;
+
+  --primary: #22C55E;
+  --primary-hover: #16A34A;
+  --primary-fg: #0A0A0A;
+}
+
+html[data-ui-style="bento"] .lmi-card {
+  border-radius: 28px;
+  border: none;
+  box-shadow: none;
+}
+
+html[data-ui-style="bento"] .lmi-sidebar {
+  border-right: none;
+  margin: 12px 0 12px 12px;
+  border-radius: 28px;
+}
+
+@media (max-width: 1023px) {
+  html[data-ui-style="bento"] .lmi-sidebar {
+    margin: 0;
+    border-radius: 0 28px 28px 0;
+  }
+}
+
+html[data-ui-style="bento"] .lmi-topbar {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-bottom: none;
+}
+
+html[data-ui-style="bento"] .lmi-btn-primary,
+html[data-ui-style="bento"] .lmi-btn-secondary,
+html[data-ui-style="bento"] .lmi-btn-danger,
+html[data-ui-style="bento"] .nav-item {
+  border-radius: 9999px;
+}
+
+html[data-ui-style="bento"] .lmi-btn-secondary {
+  border: none;
+  background: var(--card);
+}
+
+html[data-ui-style="bento"] .lmi-input {
+  border-radius: 16px;
+  border: 1.5px solid var(--outline-soft);
+  background: #F4F5F8;
+}
+
+html.dark[data-ui-style="bento"] .lmi-input {
+  background: #202026;
+}
+
+html[data-ui-style="bento"] .bento-hero-card {
+  background: #0A0A0A !important;
+  color: #FFFFFF !important;
+}
+
+html[data-ui-style="bento"] .bento-hero-card .text-\[var\(--muted\)\] {
+  color: #B4B9C4 !important;
+}
+
+html.dark[data-ui-style="bento"] .bento-hero-card {
+  background: #FFFFFF !important;
+  color: #0A0A0A !important;
+}
+
+html.dark[data-ui-style="bento"] .bento-hero-card .text-\[var\(--muted\)\] {
+  color: #525866 !important;
+}
+
+html[data-ui-style="bento"] .lmi-modal-box {
+  border-radius: 28px;
+  border: none;
+}
+
+/* ----------------------------------------------------------------------------
+ * 2. NEUMORPHISM / SOFT UI (Extruded Dual Shadows + Inset Tracks + #F25939)
+ * ---------------------------------------------------------------------------- */
+html[data-ui-style="neumorphism"] {
+  --neo-bg: #E9EDED;
+  --neo-shadow-dark: #C8CECE;
+  --neo-shadow-light: #FFFFFF;
+  --neo-accent: #F25939;
+
+  --surface: #E9EDED;
+  --card: #E9EDED;
+  --sidebar: #E9EDED;
+  --outline: #CFD5D5;
+  --outline-soft: #D6DCDC;
+  --text: #222629;
+  --muted: #5A6368;
+
+  --primary: #F25939;
+  --primary-hover: #DC4829;
+  --primary-fg: #FFFFFF;
+
+  --sage-bg: #D9F2E4;
+  --sage-fg: #184A32;
+  --peach-bg: #FCE3DC;
+  --peach-fg: #7A2312;
+  --butter-bg: #FAECD1;
+  --butter-fg: #664200;
+}
+
+html.dark[data-ui-style="neumorphism"] {
+  --neo-bg: #1F2327;
+  --neo-shadow-dark: #14171A;
+  --neo-shadow-light: #2B3137;
+  --neo-accent: #FF6B4A;
+
+  --surface: #1F2327;
+  --card: #1F2327;
+  --sidebar: #1F2327;
+  --outline: #343B42;
+  --outline-soft: #2C3238;
+  --text: #F2F5F7;
+  --muted: #A4AEB5;
+
+  --primary: #FF6B4A;
+  --primary-hover: #F25939;
+  --primary-fg: #FFFFFF;
+}
+
+html[data-ui-style="neumorphism"] .lmi-card {
+  background: var(--neo-bg);
+  border-radius: 28px;
+  border: none;
+  box-shadow:
+    8px 8px 18px var(--neo-shadow-dark),
+    -8px -8px 18px var(--neo-shadow-light);
+}
+
+/* Guardrail: avoid stacking heavy extruded cards inside cards */
+html[data-ui-style="neumorphism"] .lmi-card .lmi-card {
+  box-shadow:
+    4px 4px 10px var(--neo-shadow-dark),
+    -4px -4px 10px var(--neo-shadow-light);
+}
+
+html[data-ui-style="neumorphism"] .lmi-sidebar {
+  background: var(--neo-bg);
+  border-right: none;
+  box-shadow: 6px 0 16px var(--neo-shadow-dark);
+}
+
+html[data-ui-style="neumorphism"] .lmi-topbar {
+  background: color-mix(in srgb, var(--neo-bg) 94%, transparent);
+  border-bottom: none;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--neo-shadow-dark) 55%, transparent);
+}
+
+html[data-ui-style="neumorphism"] .lmi-btn-secondary,
+html[data-ui-style="neumorphism"] .nav-item {
+  background: var(--neo-bg);
+  border: none;
+  border-radius: 9999px;
+  box-shadow:
+    5px 5px 10px var(--neo-shadow-dark),
+    -5px -5px 10px var(--neo-shadow-light);
+}
+
+html[data-ui-style="neumorphism"] .lmi-btn-secondary:active,
+html[data-ui-style="neumorphism"] .nav-item:active {
+  box-shadow:
+    inset 3px 3px 6px var(--neo-shadow-dark),
+    inset -3px -3px 6px var(--neo-shadow-light);
+}
+
+html[data-ui-style="neumorphism"] .lmi-btn-primary,
+html[data-ui-style="neumorphism"] .nav-item.active {
+  background: var(--neo-accent);
+  color: #FFFFFF;
+  border: none;
+  border-radius: 9999px;
+  box-shadow:
+    4px 4px 12px rgba(242, 89, 57, 0.35),
+    -4px -4px 10px var(--neo-shadow-light);
+}
+
+html[data-ui-style="neumorphism"] .lmi-btn-danger {
+  border-radius: 9999px;
+  border: none;
+  box-shadow:
+    4px 4px 10px var(--neo-shadow-dark),
+    -4px -4px 10px var(--neo-shadow-light);
+}
+
+html[data-ui-style="neumorphism"] .lmi-input {
+  background: var(--neo-bg);
+  border: none;
+  border-radius: 16px;
+  box-shadow:
+    inset 4px 4px 8px var(--neo-shadow-dark),
+    inset -4px -4px 8px var(--neo-shadow-light);
+}
+
+html[data-ui-style="neumorphism"] .lmi-input:focus {
+  box-shadow:
+    inset 4px 4px 8px var(--neo-shadow-dark),
+    inset -4px -4px 8px var(--neo-shadow-light),
+    0 0 0 2px color-mix(in srgb, var(--neo-accent) 45%, transparent);
+}
+
+html[data-ui-style="neumorphism"] .lmi-progress-track {
+  background: var(--neo-bg) !important;
+  height: 12px !important;
+  border-radius: 9999px;
+  box-shadow:
+    inset 3px 3px 6px var(--neo-shadow-dark),
+    inset -3px -3px 6px var(--neo-shadow-light);
+}
+
+html[data-ui-style="neumorphism"] .lmi-progress-fill {
+  background: linear-gradient(90deg, #FF7A59, var(--neo-accent)) !important;
+}
+
+html[data-ui-style="neumorphism"] .lmi-modal-box {
+  background: var(--neo-bg);
+  border: none;
+  border-radius: 28px;
+  box-shadow:
+    12px 12px 26px var(--neo-shadow-dark),
+    -10px -10px 24px var(--neo-shadow-light);
+}
+
+/* Style Switcher Select Compact Styling */
+.ui-style-select {
+  min-height: 44px;
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  padding: 0.35rem 0.65rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+html[data-ui-style="bento"] .ui-style-select {
+  border-radius: 9999px;
+  border: none;
+}
+
+html[data-ui-style="neumorphism"] .ui-style-select {
+  border-radius: 9999px;
+  border: none;
+  background: var(--neo-bg);
+  box-shadow:
+    4px 4px 8px var(--neo-shadow-dark),
+    -4px -4px 8px var(--neo-shadow-light);
+}
+
+/* Always keep A4 Formal Print strictly pure white + clean typography */
+@media print {
+  html[data-ui-style="bento"],
+  html[data-ui-style="neumorphism"] {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+}

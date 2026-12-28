@@ -342,6 +342,9 @@
     document.querySelectorAll('[data-toggle-theme]').forEach(function (btn) {
       btn.addEventListener('click', LMI.Auth.toggleTheme);
     });
+    document.querySelectorAll('[data-ui-style-select]').forEach(function (sel) {
+      sel.addEventListener('change', function (ev) { LMI.Auth.setUiStyle(ev.target.value, false); });
+    });
     document.querySelectorAll('[data-open-pdpa]').forEach(function (btn) {
       btn.addEventListener('click', LMI.Auth.openPdpaModal);
     });
