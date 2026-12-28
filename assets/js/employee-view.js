@@ -7,7 +7,6 @@
   'use strict';
 
   var LMI = global.LMI || {};
-  var calState = { year: new Date().getFullYear(), month: new Date().getMonth(), scope: 'MY' };
   var formState = { editingRequestId: '', attachment: null, sigPad: null };
 
   function buildHolidayMap() {
@@ -155,21 +154,7 @@
           '</section>' +
 
           '<section class="xl:col-span-7 space-y-5">' +
-            '<div class="lmi-card p-5">' +
-              '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
-                '<h3 class="text-base font-bold m-0">📅 ปฏิทินการลา</h3>' +
-                '<div class="flex flex-wrap items-center gap-2">' +
-                  '<div class="inline-flex rounded-xl border border-[var(--outline)] overflow-hidden">' +
-                    '<button type="button" id="calScopeMy" class="px-3 text-xs font-semibold ' + (calState.scope === 'MY' ? 'bg-[var(--primary)] text-white' : '') + '">ของตัวเอง</button>' +
-                    '<button type="button" id="calScopeDept" class="px-3 text-xs font-semibold ' + (calState.scope === 'DEPT' ? 'bg-[var(--primary)] text-white' : '') + '">แผนกเดียวกัน</button>' +
-                  '</div>' +
-                  '<button type="button" id="calPrevBtn" class="lmi-btn-secondary !px-2.5" aria-label="เดือนก่อนหน้า"><span class="material-symbols-outlined text-base">chevron_left</span></button>' +
-                  '<span id="calMonthTitle" class="text-sm font-bold min-w-[110px] text-center"></span>' +
-                  '<button type="button" id="calNextBtn" class="lmi-btn-secondary !px-2.5" aria-label="เดือนถัดไป"><span class="material-symbols-outlined text-base">chevron_right</span></button>' +
-                '</div>' +
-              '</div>' +
-              '<div id="interactiveCalendarBox" class="overflow-x-auto"></div>' +
-            '</div>' +
+            '<div id="interactiveCalendarBox" class="lmi-card p-5"></div>' +
 
             '<div class="lmi-card p-5">' +
               '<h3 class="text-base font-bold m-0 mb-3">📋 ประวัติคำขอลาของฉัน (' + LMI.fmtNum(myReqs.length, 0) + ' รายการ)</h3>' +
@@ -281,55 +266,20 @@
 
   function renderInteractiveCalendar() {
     var box = document.getElementById('interactiveCalendarBox');
-    var titleEl = document.getElementById('calMonthTitle');
-    if (!box || !titleEl) return;
-
-    var thaiMonths = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
-    titleEl.textContent = thaiMonths[calState.month] + ' ' + (calState.year + 543);
-
-    var st = LMI.App.state;
-    var user = st.user || {};
-    var satWorking = String((st.settings || {}).saturday_is_working || 'TRUE').toUpperCase() === 'TRUE';
-    var holidayMap = buildHolidayMap();
-    var today = LMI.todayIso();
-
-    var scopedReqs = (st.requests || []).filter(function (r) {
-      if (['REJECTED', 'CANCELLED'].indexOf(String(r.status).toUpperCase()) !== -1) return false;
-      if (calState.scope === 'MY') return String(r.emp_id) === String(user.emp_id);
-      return String(r.department) === String(user.department);
+    if (!box || !LMI.CalendarWidget) return;
+    LMI.CalendarWidget.render(box, {
+      onPickDate: function (iso) {
+        var sEl = document.getElementById('lvStartDate');
+        var eEl = document.getElementById('lvEndDate');
+        if (sEl) sEl.value = iso;
+        if (eEl) eEl.value = iso;
+        LMI.Api.setFormDirty(true);
+        recalcFormPreview();
+        LMI.toast('เลือกวันลาวันที่ ' + LMI.fmtThaiDate(iso) + ' ลงในแบบฟอร์มแล้ว', 'success');
+        var formEl = document.getElementById('leaveRequestForm');
+        if (formEl && window.innerWidth < 1280) formEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
-
-    var firstDay = new Date(calState.year, calState.month, 1).getDay();
-    var daysInMonth = new Date(calState.year, calState.month + 1, 0).getDate();
-    var headers = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].map(function (d, idx) {
-      return '<div class="text-center text-xs font-bold py-1 ' + (idx === 0 ? 'text-red-600' : 'text-[var(--muted)]') + '">' + d + '</div>';
-    }).join('');
-
-    var cells = '';
-    for (var b = 0; b < firstDay; b++) cells += '<div class="cal-cell cal-off opacity-40"></div>';
-
-    for (var day = 1; day <= daysInMonth; day++) {
-      var iso = calState.year + '-' + ('0' + (calState.month + 1)).slice(-2) + '-' + ('0' + day).slice(-2);
-      var dow = new Date(calState.year, calState.month, day).getDay();
-      var holName = holidayMap[iso] || '';
-      var isOff = dow === 0 || (!satWorking && dow === 6) || Boolean(holName);
-      var dayReqs = scopedReqs.filter(function (r) { return iso >= r.start_date && iso <= r.end_date; });
-
-      var badges = '';
-      if (holName) badges += '<div class="text-[10px] px-1 rounded bg-red-100 text-red-800 truncate" title="' + LMI.escHtml(holName) + '">หยุด: ' + LMI.escHtml(holName) + '</div>';
-      dayReqs.slice(0, 2).forEach(function (r) {
-        var shortName = calState.scope === 'MY' ? r.leave_type_name : (String(r.emp_name).split(' ').pop() + ' (' + r.leave_type_name + ')');
-        badges += '<div class="text-[10px] px-1 rounded mt-0.5 truncate ' + (r.status === 'APPROVED' ? 'pill-sage' : 'pill-butter') + '" title="' + LMI.escHtml(r.emp_name + ' - ' + r.leave_type_name) + '">' + LMI.escHtml(shortName) + '</div>';
-      });
-      if (dayReqs.length > 2) badges += '<div class="text-[10px] text-[var(--muted)]">+' + (dayReqs.length - 2) + ' รายการ</div>';
-
-      cells += '<div class="cal-cell ' + (isOff ? 'cal-off' : '') + (iso === today ? ' cal-today' : '') + '">' +
-        '<div class="font-mono-num text-xs font-bold mb-0.5 ' + (dow === 0 ? 'text-red-600' : '') + '">' + day + '</div>' +
-        badges +
-      '</div>';
-    }
-
-    box.innerHTML = '<div class="cal-grid">' + headers + cells + '</div>';
   }
 
   function bindEmployeeEvents() {
@@ -381,17 +331,6 @@
     });
 
     document.getElementById('leaveRequestForm').addEventListener('submit', handleLeaveFormSubmit);
-
-    document.getElementById('calScopeMy').addEventListener('click', function () { calState.scope = 'MY'; renderEmployeeView(document.getElementById('mainViewContainer')); });
-    document.getElementById('calScopeDept').addEventListener('click', function () { calState.scope = 'DEPT'; renderEmployeeView(document.getElementById('mainViewContainer')); });
-    document.getElementById('calPrevBtn').addEventListener('click', function () {
-      calState.month--; if (calState.month < 0) { calState.month = 11; calState.year--; }
-      renderInteractiveCalendar();
-    });
-    document.getElementById('calNextBtn').addEventListener('click', function () {
-      calState.month++; if (calState.month > 11) { calState.month = 0; calState.year++; }
-      renderInteractiveCalendar();
-    });
 
     document.querySelectorAll('[data-edit-req]').forEach(function (btn) {
       btn.addEventListener('click', function () { loadRequestIntoForm(btn.getAttribute('data-edit-req')); });

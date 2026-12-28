@@ -296,6 +296,76 @@ html[data-ui-style="neumorphism"] .ui-style-select {
     -4px -4px 8px var(--neo-shadow-light);
 }
 
+/* Calendar Widget Enhancements per UI Style (Bento Grid & Neumorphism) */
+html[data-ui-style="bento"] .cal-cell {
+  border: none;
+  border-radius: 18px;
+  background: #F4F5F8;
+  box-shadow: none;
+}
+html.dark[data-ui-style="bento"] .cal-cell { background: #202026; }
+html[data-ui-style="bento"] .cal-cell.cal-off { background: #E6E9EF; }
+html.dark[data-ui-style="bento"] .cal-cell.cal-off { background: #141418; }
+html[data-ui-style="bento"] .cal-cell.cal-selected {
+  background: #0A0A0A;
+  color: #FFFFFF;
+  border: none;
+  box-shadow: none;
+}
+html[data-ui-style="bento"] .cal-cell.cal-selected .cal-sun { color: #FF8A7A; }
+html.dark[data-ui-style="bento"] .cal-cell.cal-selected {
+  background: #FFFFFF;
+  color: #0A0A0A;
+}
+html[data-ui-style="bento"] .cal-dot-ok { background: #22C55E; }
+html[data-ui-style="bento"] .cal-dot-wait { background: #9B8CFF; }
+html[data-ui-style="bento"] .cal-dot-hol { background: #FF5A45; }
+html[data-ui-style="bento"] .cal-detail-panel {
+  border: none;
+  border-radius: 22px;
+  background: #F4F5F8;
+}
+html.dark[data-ui-style="bento"] .cal-detail-panel { background: #202026; }
+
+html[data-ui-style="neumorphism"] .cal-cell {
+  border: none;
+  border-radius: 18px;
+  background: var(--neo-bg);
+  box-shadow:
+    4px 4px 9px var(--neo-shadow-dark),
+    -4px -4px 9px var(--neo-shadow-light);
+}
+html[data-ui-style="neumorphism"] .cal-cell.cal-empty {
+  box-shadow: none;
+  background: transparent;
+}
+html[data-ui-style="neumorphism"] .cal-cell.cal-off {
+  box-shadow:
+    inset 3px 3px 6px var(--neo-shadow-dark),
+    inset -3px -3px 6px var(--neo-shadow-light);
+}
+html[data-ui-style="neumorphism"] .cal-cell.cal-selected {
+  background: var(--neo-accent);
+  color: #FFFFFF;
+  border: none;
+  box-shadow:
+    4px 4px 12px rgba(242, 89, 57, 0.35),
+    -4px -4px 10px var(--neo-shadow-light);
+}
+html[data-ui-style="neumorphism"] .cal-cell.cal-selected .cal-sun { color: #FFE4DD; }
+html[data-ui-style="neumorphism"] .cal-cell.cal-selected .cal-day-num {
+  background: rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+}
+html[data-ui-style="neumorphism"] .cal-detail-panel {
+  border: none;
+  border-radius: 22px;
+  background: var(--neo-bg);
+  box-shadow:
+    inset 4px 4px 8px var(--neo-shadow-dark),
+    inset -4px -4px 8px var(--neo-shadow-light);
+}
+
 /* Always keep A4 Formal Print strictly pure white + clean typography */
 @media print {
   html[data-ui-style="bento"],
