@@ -12,3 +12,9 @@ desktop.ini
 *.bak
 *.tmp
 node_modules/
+
+# Local reference data & spreadsheet exports ([EXCEL-IMPORT-CORE])
+REF/
+*.xlsx
+*.xls
+*.csv
