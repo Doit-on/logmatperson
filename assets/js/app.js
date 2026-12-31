@@ -90,6 +90,7 @@
     if (cached) {
       applyBootstrapSnapshot(cached);
       updatePresenceUi();
+      updatePendingApprovalBadge();
       renderCurrentRoute();
       refreshData(true);
     } else {
@@ -147,14 +148,36 @@
     else if (state.activeRoute === 'ADMIN') LMI.AdminView.render(container);
   }
 
+  function updatePendingApprovalBadge() {
+    var badge = document.getElementById('navHrBadge');
+    if (!badge || !LMI.HrView || !LMI.HrView.countActionablePending) return;
+    var count = LMI.HrView.countActionablePending();
+    if (count > 0) {
+      badge.textContent = count > 99 ? '99+' : String(count);
+      badge.classList.remove('hidden');
+    } else {
+      badge.textContent = '0';
+      badge.classList.add('hidden');
+    }
+  }
+
   function renderLoadingState() {
     var container = document.getElementById('mainViewContainer');
     if (!container) return;
+    var kpiSkel = '<div class="lmi-card p-4 space-y-2.5"><div class="lmi-skeleton h-3 w-24"></div><div class="lmi-skeleton h-7 w-16"></div><div class="lmi-skeleton h-2.5 w-32"></div></div>';
     container.innerHTML =
-      '<div class="lmi-card p-10 text-center space-y-3">' +
-        '<span class="material-symbols-outlined text-4xl animate-spin" style="color:var(--primary)">progress_activity</span>' +
-        '<div class="font-bold">กำลังดึงข้อมูลล่าสุดจากฐานข้อมูล LMI...</div>' +
-        '<div class="text-xs text-[var(--muted)]">โปรดรอสักครู่</div>' +
+      '<div class="space-y-4" role="status" aria-label="กำลังโหลดข้อมูลล่าสุด">' +
+        '<div class="flex items-center justify-between gap-2">' +
+          '<div class="space-y-2"><div class="lmi-skeleton h-6 w-56"></div><div class="lmi-skeleton h-3.5 w-72"></div></div>' +
+          '<div class="lmi-skeleton h-10 w-32 rounded-xl"></div>' +
+        '</div>' +
+        '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' + kpiSkel + kpiSkel + kpiSkel + kpiSkel + '</div>' +
+        '<div class="lmi-card p-5 space-y-3">' +
+          '<div class="lmi-skeleton h-5 w-48"></div>' +
+          '<div class="lmi-skeleton h-11 w-full"></div>' +
+          '<div class="lmi-skeleton h-11 w-full"></div>' +
+          '<div class="lmi-skeleton h-11 w-5/6"></div>' +
+        '</div>' +
       '</div>';
   }
 
@@ -184,6 +207,7 @@
       renderSidebarProfile();
       renderNavVisibility();
       updatePresenceUi();
+      updatePendingApprovalBadge();
       renderCurrentRoute();
       if (LMI.Announcements) LMI.Announcements.checkAndShowPopup(false);
     } catch (err) {
@@ -379,7 +403,8 @@
     showLandingGate: showLandingGate,
     enterAppShell: enterAppShell,
     refreshData: refreshData,
-    setRoute: setRoute
+    setRoute: setRoute,
+    updatePendingApprovalBadge: updatePendingApprovalBadge
   };
 
   global.LMI = LMI;

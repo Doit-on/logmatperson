@@ -130,7 +130,8 @@
     if (!priv && (rptState.tab === 'EXEC' || rptState.tab === 'DEPT')) rptState.tab = 'MATRIX';
     var data = getScopedData();
     var execAnalysis = (priv && LMI.ExecutiveReport) ? LMI.ExecutiveReport.analyze({
-      data: data, periodMode: rptState.periodMode, year: rptState.year,
+      data: data, periodMode: rptState.periodMode, year: rptState.year, month: rptState.month,
+      quarter: rptState.quarter, department: rptState.department, statusFilter: rptState.statusFilter,
       settings: st.settings, holidays: st.holidays, allRequests: st.requests
     }) : null;
 
@@ -200,7 +201,10 @@
         bodyContent +
       '</div>';
 
-    if (rptState.tab === 'EXEC' && execAnalysis) LMI.ExecutiveReport.drawTrendChart(execAnalysis);
+    if (rptState.tab === 'EXEC' && execAnalysis) {
+      LMI.ExecutiveReport.drawTrendChart(execAnalysis);
+      if (LMI.ExecutiveReport.bindInteractions) LMI.ExecutiveReport.bindInteractions(execAnalysis, function () { renderReportsView(container); });
+    }
     bindReportEvents(container, data, execAnalysis);
   }
 
@@ -423,8 +427,8 @@
     var wb = XLSX.utils.book_new();
     if (execAnalysis && LMI.ExecutiveReport) {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(LMI.ExecutiveReport.buildExcelRows(execAnalysis).map(sanObj)), '1_วิเคราะห์ผู้บริหาร');
+      if (execAnalysis.swot && LMI.ExecutiveSwot) XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(LMI.ExecutiveSwot.buildExcelRows(execAnalysis.swot).map(sanObj)), '5_SWOT_แผนปรับปรุง');
     }
-
     var matrixSheetRows = data.matrix.map(function (row) {
       var obj = { 'รหัสพนักงาน': s(String(row.emp_id)), 'ชื่อ-นามสกุล': s(String(row.full_name || '')), 'แผนก': s(String(row.department || '')) };
       data.leaveTypes.forEach(function (lt) { obj[lt.type_name_th] = Number(row.byType[lt.type_code] || 0); });
@@ -433,17 +437,14 @@
       return obj;
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixSheetRows), '2_สรุปรายบุคคล');
-
     var deptSheetRows = data.deptRows.map(function (d) {
       return { 'แผนก': s(String(d.department || '')), 'จำนวนพนักงาน': Number(d.empCount), 'จำนวนใบลา (ครั้ง)': Number(d.leaveCount), 'รวมวันลา (วัน)': Number(d.totalDays), 'เฉลี่ยวันลา/คน': Number(d.avgDays), 'สัดส่วน (%)': Number(d.sharePct) };
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(deptSheetRows), '3_สรุปตามแผนก');
-
     var detailSheetRows = data.requests.map(function (r) {
       return sanObj({ 'เลขที่ใบลา': String(r.request_id || ''), 'รหัสพนักงาน': String(r.emp_id || ''), 'ชื่อ-นามสกุล': String(r.emp_name || ''), 'แผนก': String(r.department || ''), 'ประเภทการลา': String(r.leave_type_name || ''), 'วันที่เริ่ม': String(r.start_date || ''), 'วันที่สิ้นสุด': String(r.end_date || ''), 'จำนวนวันสุทธิ': Number(r.total_days || 0), 'สถานะ': (LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label, 'ผู้อนุมัติ': String(r.approver_name || ''), 'เหตุผล': String(r.reason || '') });
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailSheetRows), '4_รายละเอียดใบลา');
-
     var suffix = rptState.periodMode === 'MONTH' ? rptState.month : (rptState.periodMode === 'QUARTER' ? rptState.quarter : 'YEAR');
     XLSX.writeFile(wb, 'LMI_Executive_Leave_' + rptState.year + '_' + suffix + '.xlsx');
     LMI.toast('ส่งออกไฟล์ Excel ครบทุกชีตเรียบร้อยแล้ว', 'success');

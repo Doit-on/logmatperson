@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.7.0 (2026-12-31)`
+- **Current Version:** `v1.8.0 (2026-12-31)`
 - **Target Google Sheet:** `Logmat Personel` (`<stored in GAS ScriptProperties: MASTER_SHEET_ID>`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`<stored in GAS ScriptProperties: WORKSPACE_FOLDER_ID>`) — Restricted (Owner Only)
 
@@ -64,6 +64,11 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.8.0 (2026-12-31)`**:
+  - **RD v2.2.11 UX & Analytics Upgrade Bundle (Frontend-Only — ไม่ต้อง Deploy GAS ใหม่):**
+    - **1. RD v2.2.11 Accessible Toast Alerts (`assets/js/toast.js`, `assets/css/theme.css`, `assets/js/announcements.js`):** รองรับ `fill-up` countdown bar, `soft-danger` sticky error (`duration: 0`), `swipe-away` บนมือถือ, ปุ่มปิด `×` (`>= 44px`), กด `Esc` ปิดได้, จำกัดสูงสุด 4 กล่อง, XSS-safe 100% (`.textContent`), และ **`undo-bar` (5 วินาที)** สำหรับการลบประกาศในกล่องกระดิ่ง (แทนที่ `confirm()` ของเบราว์เซอร์)
+    - **2. Data-Backed SWOT + Improvement Action Plan (`assets/js/executive-swot.js`, `assets/js/executive-report.js`, `assets/js/reports-view.js`):** วิเคราะห์ S-W-O-T จากข้อมูลจริง 100% (SLA อนุมัติ 48 ชม., ใบลาค้าง Aging, Pareto แผนก, เปรียบเทียบงวดก่อนหน้า MoM/QoQ/YoY แบบ Zero-NaN) พร้อมตารางแผนปรับปรุง, คลิกการ์ด KPI กรองตารางรายบุคคลทันที, พิมพ์ลงเอกสาร A4 และส่งออกชีต Excel `5_SWOT_แผนปรับปรุง`
+    - **3. Frictionless Approver UX & Skeleton Shimmer (`index.html`, `assets/js/hr-approval-view.js`, `assets/js/app.js`, `assets/css/theme.css`):** เพิ่ม Badge ตัวเลข `#navHrBadge` แสดงจำนวนใบลารอฉันอนุมัติบนเมนูซ้าย, ปุ่มกรองด่วนแบบ Pill (`รอฉันอนุมัติ / รออนุมัติทั้งหมด / อนุมัติแล้ว / ไม่อนุมัติ / ทั้งหมด`) และ Skeleton Shimmer Loading State ระหว่างโหลดข้อมูล
 - **`v1.7.0 (2026-12-31)`**:
   - เพิ่มระบบ **ประกาศแจ้งข่าว Popup + ปุ่มกระดิ่ง 🔔 (`gas/AnnouncementService.gs`, `assets/js/announcements.js`, `assets/js/admin-announcements.js`)**:
     - Admin/MD สร้าง แก้ไข เปิด–ปิด หรือ Soft-Delete ประกาศต้นฉบับ (ระดับ `ทั่วไป / สำคัญ / ด่วนมาก`, ทั้งบริษัทหรือเฉพาะแผนก, วันหมดอายุ) พร้อมดูยอดและรายชื่อพนักงานที่กดรับทราบแล้ว (Read Receipt)

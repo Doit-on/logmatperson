@@ -35,11 +35,22 @@
     return false;
   }
 
+  function countActionablePending() {
+    var st = (LMI.App && LMI.App.state) || {};
+    var actor = st.user || null;
+    if (!actor) return 0;
+    return (st.requests || []).filter(function (r) { return canCurrentUserDecide(r, actor); }).length;
+  }
+
   function getFilteredRequests() {
+    var actor = (LMI.App && LMI.App.state && LMI.App.state.user) || {};
     var list = (LMI.App.state.requests || []).slice();
     return list.filter(function (r) {
       if (filterState.department !== 'ALL' && r.department !== filterState.department) return false;
-      if (filterState.status !== 'ALL' && String(r.status).toUpperCase() !== filterState.status) return false;
+      var stCode = String(r.status || '').toUpperCase();
+      if (filterState.status === 'ACTIONABLE') { if (!canCurrentUserDecide(r, actor)) return false; }
+      else if (filterState.status === 'WAIT_ALL') { if (stCode !== 'PENDING' && stCode !== 'CANCEL_REQUESTED') return false; }
+      else if (filterState.status !== 'ALL' && stCode !== filterState.status) return false;
       if (filterState.search) {
         var q = filterState.search.toLowerCase();
         var hay = (r.request_id + ' ' + r.emp_id + ' ' + r.emp_name + ' ' + r.department + ' ' + r.leave_type_name + ' ' + r.reason).toLowerCase();
@@ -132,6 +143,16 @@
       ? 'สายอนุมัติ 1 ขั้นตอน: พนักงาน → ผู้จัดการแผนก | ผู้จัดการ → กรรมการผู้จัดการ (มุมมองภาพรวมทุกแผนก)'
       : 'มุมมองผู้จัดการ: แสดงและอนุมัติเฉพาะพนักงานในแผนก "' + LMI.escHtml(actor.department || '-') + '" และสายงานที่คุณดูแล';
 
+    var allReqs = st.requests || [];
+    var cntActionable = allReqs.filter(function (r) { return canCurrentUserDecide(r, actor); }).length;
+    var cntWaitAll = allReqs.filter(function (r) { var c = String(r.status).toUpperCase(); return c === 'PENDING' || c === 'CANCEL_REQUESTED'; }).length;
+    var cntApproved = allReqs.filter(function (r) { return String(r.status).toUpperCase() === 'APPROVED'; }).length;
+    var cntRejected = allReqs.filter(function (r) { return String(r.status).toUpperCase() === 'REJECTED'; }).length;
+    var pillBtn = function (val, label, count) {
+      return '<button type="button" data-hr-pill="' + val + '" class="hr-pill-btn ' + (filterState.status === val ? 'active' : '') + '">' +
+        '<span>' + label + '</span><span class="font-mono-num text-xs opacity-85">(' + LMI.fmtNum(count, 0) + ')</span></button>';
+    };
+
     container.innerHTML =
       '<div class="space-y-4">' +
         '<div class="flex flex-wrap items-center justify-between gap-2">' +
@@ -142,12 +163,20 @@
             '<button type="button" id="exportCsvBtn" class="lmi-btn-secondary !text-xs"><span class="material-symbols-outlined text-base">csv</span><span>ส่งออก CSV (Thai BOM)</span></button>' +
           '</div>' +
         '</div>' +
-
+        '<div class="flex flex-wrap items-center gap-2" role="group" aria-label="ตัวกรองด่วนตามสถานะ">' +
+          pillBtn('ACTIONABLE', 'รอฉันอนุมัติ', cntActionable) +
+          pillBtn('WAIT_ALL', 'รออนุมัติทั้งหมด', cntWaitAll) +
+          pillBtn('APPROVED', 'อนุมัติแล้ว', cntApproved) +
+          pillBtn('REJECTED', 'ไม่อนุมัติ', cntRejected) +
+          pillBtn('ALL', 'ทั้งหมด', allReqs.length) +
+        '</div>' +
         '<div class="lmi-card p-4 grid grid-cols-1 md:grid-cols-3 gap-3">' +
           '<input type="text" id="hrSearchInput" class="lmi-input" placeholder="ค้นหาชื่อพนักงาน, รหัส, เลขที่ใบลา, เหตุผล..." value="' + LMI.escHtml(filterState.search) + '" />' +
           '<select id="hrDeptSelect" class="lmi-input">' + deptOpts + '</select>' +
           '<select id="hrStatusSelect" class="lmi-input">' +
             '<option value="ALL" ' + (filterState.status === 'ALL' ? 'selected' : '') + '>ทุกสถานะ</option>' +
+            '<option value="ACTIONABLE" ' + (filterState.status === 'ACTIONABLE' ? 'selected' : '') + '>รอฉันอนุมัติ</option>' +
+            '<option value="WAIT_ALL" ' + (filterState.status === 'WAIT_ALL' ? 'selected' : '') + '>รออนุมัติทั้งหมด</option>' +
             '<option value="PENDING" ' + (filterState.status === 'PENDING' ? 'selected' : '') + '>รออนุมัติ</option>' +
             '<option value="CANCEL_REQUESTED" ' + (filterState.status === 'CANCEL_REQUESTED' ? 'selected' : '') + '>รออนุมัติยกเลิก</option>' +
             '<option value="APPROVED" ' + (filterState.status === 'APPROVED' ? 'selected' : '') + '>อนุมัติแล้ว</option>' +
@@ -177,6 +206,11 @@
     });
     document.getElementById('hrStatusSelect').addEventListener('change', function (ev) {
       filterState.status = ev.target.value; renderHrView(container);
+    });
+    document.querySelectorAll('[data-hr-pill]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        filterState.status = btn.getAttribute('data-hr-pill'); renderHrView(container);
+      });
     });
     document.getElementById('exportXlsxBtn').addEventListener('click', function () { exportExcelXlsx(filtered); });
     document.getElementById('exportCsvBtn').addEventListener('click', function () { exportThaiCsvBom(filtered); });
@@ -458,6 +492,6 @@
     LMI.toast('ส่งออกไฟล์ CSV (UTF-8 BOM) เรียบร้อยแล้ว', 'success');
   }
 
-  LMI.HrView = { render: renderHrView, openA4Preview: openA4Preview };
+  LMI.HrView = { render: renderHrView, openA4Preview: openA4Preview, countActionablePending: countActionablePending };
   global.LMI = LMI;
 })(window);

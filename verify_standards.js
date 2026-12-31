@@ -136,13 +136,17 @@ check('RD v2.2.10 Security Hardening (IdleGuard, Export Formula Shield, Drive Fo
   clientAll.includes('LMI.IdleGuard') && clientAll.includes('sanitizeExportCell') &&
   gasAll.includes('isFileInsideWorkspaceTree') && statusMd.includes('Deployment Location Map'));
 
+check('RD v2.2.11 UX & Analytics Upgrade (Toast Alerts, Data-Backed SWOT, Approver Badge)',
+  clientAll.includes('LMI.Toast') && clientAll.includes('LMI.ExecutiveSwot') &&
+  indexHtml.includes('id="navHrBadge"') && cssAll.includes('.lmi-skeleton'));
+
 // 6. Cross-File Startup DOM Contract Check
 const requiredDomIds = [
   'landingGateScreen', 'appShellScreen', 'landingHealthPill', 'loginErrorBox',
   'tabLoginStaff', 'tabLoginAdmin', 'loginUsernameGroup', 'loginPasswordLabel',
   'loginForm', 'loginUsername', 'loginPassword', 'loginSubmitBtn', 'apiConfigDetails',
   'gasApiUrlInput', 'saveApiUrlBtn', 'appSidebar', 'mobileSidebarBackdrop',
-  'sidebarUserName', 'sidebarUserRole', 'navBtnEmployee', 'navBtnHr', 'navBtnReports', 'navBtnAdmin', 'openProfileSigBtn',
+  'sidebarUserName', 'sidebarUserRole', 'navBtnEmployee', 'navBtnHr', 'navHrBadge', 'navBtnReports', 'navBtnAdmin', 'openProfileSigBtn',
   'openChangePwBtn', 'logoutBtn', 'versionRefreshBanner', 'versionRefreshText',
   'versionRefreshBtn', 'mobileMenuBtn', 'sidebarToggleIcon', 'sidebarCloseMobileBtn', 'globalBusyBar', 'presenceCountPill', 'syncStatusPill',
   'manualPullBtn', 'announcementBellBtn', 'announcementBellBadge', 'mainViewContainer', 'modalRoot', 'toastStack', 'a4PrintRoot'

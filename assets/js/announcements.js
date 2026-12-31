@@ -196,15 +196,33 @@
     document.querySelectorAll('[data-bell-del]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var id = btn.getAttribute('data-bell-del');
-        if (!confirm('ลบประกาศนี้ออกจากกล่องของคุณใช่หรือไม่?\n(ต้นฉบับของผู้ดูแลระบบและของพนักงานคนอื่นยังคงอยู่ปกติ)')) return;
-        LMI.withButtonLoading(btn, 'กำลังลบ...', async function () {
-          try {
-            await LMI.Api.callGas('announcementUserAction', { ann_id: id, mode: 'DISMISS' });
-            LMI.App.state.announcements = getInboxList().filter(function (x) { return x.ann_id !== id; });
+        var listNow = getInboxList();
+        var target = listNow.find(function (x) { return x.ann_id === id; });
+        if (!target) return;
+        var prevList = listNow.slice();
+        LMI.App.state.announcements = listNow.filter(function (x) { return x.ann_id !== id; });
+        updateBellBadge();
+        openBellModal();
+
+        LMI.toast('ลบประกาศออกจากกล่องของคุณแล้ว', 'info', {
+          type: 'undo-bar',
+          message: 'ต้นฉบับของผู้ดูแลระบบยังคงอยู่ปกติ (กดเลิกทำได้ภายใน 5 วินาที)',
+          duration: 5000,
+          onUndo: function () {
+            LMI.App.state.announcements = prevList;
             updateBellBadge();
-            openBellModal();
-            LMI.toast('ลบประกาศออกจากกล่องของคุณแล้ว', 'success');
-          } catch (err) { LMI.toast(err.message || 'ลบไม่สำเร็จ', 'error'); }
+            if (document.getElementById('modalRoot').innerHTML.trim() !== '') openBellModal();
+            LMI.toast('กู้คืนประกาศกลับเข้ากล่องของคุณแล้ว', 'success');
+          },
+          onExpire: async function () {
+            try {
+              await LMI.Api.callGas('announcementUserAction', { ann_id: id, mode: 'DISMISS' });
+            } catch (err) {
+              LMI.App.state.announcements = prevList;
+              updateBellBadge();
+              LMI.toast(err.message || 'ลบประกาศไม่สำเร็จ ระบบคืนรายการให้แล้ว', 'error');
+            }
+          }
         });
       });
     });
@@ -212,15 +230,32 @@
     var clrBtn = document.getElementById('bellDismissReadBtn');
     if (clrBtn) {
       clrBtn.addEventListener('click', function () {
-        if (!confirm('ล้างประกาศที่รับทราบแล้วทั้งหมดออกจากกล่องของคุณใช่หรือไม่?')) return;
-        LMI.withButtonLoading(clrBtn, 'กำลังล้าง...', async function () {
-          try {
-            await LMI.Api.callGas('announcementUserAction', { mode: 'DISMISS_READ' });
-            LMI.App.state.announcements = getInboxList().filter(function (x) { return !x.acked; });
+        var prevList = getInboxList().slice();
+        var removedCount = prevList.filter(function (x) { return x.acked; }).length;
+        if (!removedCount) return;
+        LMI.App.state.announcements = prevList.filter(function (x) { return !x.acked; });
+        updateBellBadge();
+        openBellModal();
+
+        LMI.toast('ล้างประกาศที่รับทราบแล้ว ' + removedCount + ' รายการ', 'info', {
+          type: 'undo-bar',
+          message: 'กด "เลิกทำ" ภายใน 5 วินาทีหากต้องการนำกลับมา',
+          duration: 5000,
+          onUndo: function () {
+            LMI.App.state.announcements = prevList;
             updateBellBadge();
-            openBellModal();
-            LMI.toast('ล้างประกาศที่รับทราบแล้วเรียบร้อย', 'success');
-          } catch (err) { LMI.toast(err.message || 'ล้างไม่สำเร็จ', 'error'); }
+            if (document.getElementById('modalRoot').innerHTML.trim() !== '') openBellModal();
+            LMI.toast('กู้คืนประกาศที่รับทราบแล้วเรียบร้อย', 'success');
+          },
+          onExpire: async function () {
+            try {
+              await LMI.Api.callGas('announcementUserAction', { mode: 'DISMISS_READ' });
+            } catch (err) {
+              LMI.App.state.announcements = prevList;
+              updateBellBadge();
+              LMI.toast(err.message || 'ล้างประกาศไม่สำเร็จ ระบบคืนรายการให้แล้ว', 'error');
+            }
+          }
         });
       });
     }

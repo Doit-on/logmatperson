@@ -2,7 +2,7 @@
   "appName": "LMI Employee Leave Request System",
   "company": "Logmat Integration Co., Ltd.",
   "entityId": "ENT-LMI",
-  "appVersion": "v1.7.0",
+  "appVersion": "v1.8.0",
   "updatedAt": "2026-12-31",
   "timezone": "Asia/Bangkok"
 }

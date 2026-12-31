@@ -184,7 +184,7 @@
     var watchList = employeeAnalytics.filter(function (e) { return e.riskLevel === 'WATCH'; });
     var perfectList = employeeAnalytics.filter(function (e) { return e.spells === 0; });
 
-    return {
+    var analysisObj = {
       employeeAnalytics: employeeAnalytics,
       highList: highList,
       watchList: watchList,
@@ -198,6 +198,20 @@
       grandDays: data.grandDays || 0,
       avgPerEmp: employeeAnalytics.length > 0 ? Math.round((data.grandDays / employeeAnalytics.length) * 100) / 100 : 0
     };
+    if (LMI.ExecutiveSwot) {
+      analysisObj.swot = LMI.ExecutiveSwot.build({
+        analysis: analysisObj,
+        data: data,
+        allRequests: opts.allRequests || [],
+        periodMode: periodMode,
+        year: year,
+        month: opts.month,
+        quarter: opts.quarter,
+        department: opts.department || 'ALL',
+        statusFilter: opts.statusFilter || 'APPROVED'
+      });
+    }
+    return analysisObj;
   }
 
   function riskBadgeHtml(level, isPrint) {
@@ -241,21 +255,38 @@
     );
   }
 
+  var activeRiskFilter = 'ALL'; // ALL | HIGH | WATCH | PERFECT
+
+  function getFilteredBehaviorList(analysis) {
+    var list = (analysis && analysis.employeeAnalytics) || [];
+    if (activeRiskFilter === 'HIGH') return list.filter(function (e) { return e.riskLevel === 'HIGH'; });
+    if (activeRiskFilter === 'WATCH') return list.filter(function (e) { return e.riskLevel === 'WATCH'; });
+    if (activeRiskFilter === 'PERFECT') return list.filter(function (e) { return e.spells === 0; });
+    return list;
+  }
+
   function renderExecutiveHtml(analysis, periodLabel) {
     var perfectNames = analysis.perfectList.slice(0, 6).map(function (e) { return e.full_name; }).join(', ');
     var perfectExtra = analysis.perfectList.length > 6 ? ' และอีก ' + (analysis.perfectList.length - 6) + ' คน' : '';
+    var swotHtml = (analysis.swot && LMI.ExecutiveSwot) ? LMI.ExecutiveSwot.renderHtml(analysis.swot, false) : '';
+    var deltaHtml = (analysis.swot && LMI.ExecutiveSwot) ? LMI.ExecutiveSwot.renderDeltaBadge(analysis.swot.delta) : '';
+    var filteredList = getFilteredBehaviorList(analysis);
+    var filterTagMap = { HIGH: 'กลุ่มควรเรียกพูดคุยด่วน', WATCH: 'กลุ่มควรติดตามใกล้ชิด', PERFECT: 'กลุ่มไม่ขาดลาเลย (Perfect)' };
 
     return (
       '<div class="space-y-4">' +
         '<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">' +
-          execKpi('ควรเรียกพูดคุยด่วน', LMI.fmtNum(analysis.highList.length, 0) + ' คน', 'pill-error', 'record_voice_over') +
-          execKpi('ควรติดตามใกล้ชิด', LMI.fmtNum(analysis.watchList.length, 0) + ' คน', 'pill-butter', 'visibility') +
-          execKpi('ไม่ขาดลาเลย (Perfect)', LMI.fmtNum(analysis.perfectList.length, 0) + ' คน', 'pill-sage', 'workspace_premium') +
-          execKpi('เฉลี่ยวันลา / พนักงาน', LMI.fmtNum(analysis.avgPerEmp) + ' วัน', 'bg-[var(--sidebar)]', 'analytics') +
+          execKpi('ควรเรียกพูดคุยด่วน', LMI.fmtNum(analysis.highList.length, 0) + ' คน', 'pill-error', 'record_voice_over', 'HIGH') +
+          execKpi('ควรติดตามใกล้ชิด', LMI.fmtNum(analysis.watchList.length, 0) + ' คน', 'pill-butter', 'visibility', 'WATCH') +
+          execKpi('ไม่ขาดลาเลย (Perfect)', LMI.fmtNum(analysis.perfectList.length, 0) + ' คน', 'pill-sage', 'workspace_premium', 'PERFECT') +
+          execKpi('เฉลี่ยวันลา / พนักงาน', LMI.fmtNum(analysis.avgPerEmp) + ' วัน', 'bg-[var(--sidebar)]', 'analytics', 'ALL') +
         '</div>' +
 
         '<div class="lmi-card p-5 space-y-2 border-l-4" style="border-left-color:var(--primary)">' +
-          '<h3 class="text-base font-bold m-0">📌 บทสรุปสำหรับกรรมการผู้จัดการ — ' + LMI.escHtml(periodLabel) + '</h3>' +
+          '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<h3 class="text-base font-bold m-0">📌 บทสรุปสำหรับกรรมการผู้จัดการ — ' + LMI.escHtml(periodLabel) + '</h3>' +
+            deltaHtml +
+          '</div>' +
           '<ul class="list-disc pl-5 text-sm space-y-1 m-0">' +
             '<li>ภาพรวมมีการลาทั้งหมด <strong>' + LMI.fmtNum(analysis.totalRequests, 0) + ' ครั้ง</strong> รวม <strong>' + LMI.fmtNum(analysis.grandDays) + ' วันทำการ</strong> (เฉลี่ย <strong>' + LMI.fmtNum(analysis.avgPerEmp) + ' วัน/คน</strong> จากพนักงาน ' + analysis.totalEmp + ' คน)</li>' +
             '<li>แผนกที่มียอดลาสูงสุด: <strong>' + LMI.escHtml(analysis.topDept.department) + '</strong> (' + LMI.fmtNum(analysis.topDept.totalDays) + ' วัน) • ประเภทการลาหลัก: <strong>' + LMI.escHtml(analysis.topLeaveType.name) + '</strong> (' + LMI.fmtNum(analysis.topLeaveType.days) + ' วัน) • เดือนพีคของปี: <strong>' + LMI.escHtml(analysis.peakMonth.label) + '</strong> (' + LMI.fmtNum(analysis.peakMonth.days) + ' วัน)</li>' +
@@ -264,6 +295,8 @@
           '</ul>' +
         '</div>' +
 
+        swotHtml +
+
         '<div class="lmi-card p-5">' +
           '<h3 class="text-base font-bold m-0 mb-3">📈 แนวโน้มวันลาสะสมรายเดือนตลอดปี (เปรียบเทียบ 12 เดือน)</h3>' +
           '<div class="h-60"><canvas id="execMonthlyTrendChart"></canvas></div>' +
@@ -271,22 +304,39 @@
 
         '<div class="lmi-card p-5 overflow-x-auto space-y-2">' +
           '<div class="flex flex-wrap items-center justify-between gap-2">' +
-            '<h3 class="text-base font-bold m-0">🔍 ตารางวิเคราะห์พฤติกรรมการลารายบุคคล (เรียงตามระดับความน่ากังวล)</h3>' +
-            '<span class="text-[11px] text-[var(--muted)]">เกณฑ์: โควตา ≥ 80% • Bradford ≥ 100/ลาถี่ • ลาติดวันหยุด • ลากะทันหัน • เฝ้าระวังสุขภาพ</span>' +
+            '<div class="flex flex-wrap items-center gap-2">' +
+              '<h3 class="text-base font-bold m-0">🔍 ตารางวิเคราะห์พฤติกรรมการลารายบุคคล (เรียงตามระดับความน่ากังวล)</h3>' +
+              (activeRiskFilter !== 'ALL'
+                ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold pill-butter">กรอง: ' + filterTagMap[activeRiskFilter] + '</span>' +
+                  '<button type="button" data-exec-risk-filter="ALL" class="lmi-btn-secondary !py-1 !px-2.5 !text-xs">แสดงทั้งหมด</button>'
+                : '') +
+            '</div>' +
+            '<span class="text-[11px] text-[var(--muted)]">คลิกการ์ด KPI ด้านบนเพื่อกรองตารางได้ทันที • เกณฑ์ 5 ข้อ</span>' +
           '</div>' +
-          renderBehaviorTableHtml(analysis.employeeAnalytics, false) +
+          '<div id="execBehaviorTableWrap">' + renderBehaviorTableHtml(filteredList, false) + '</div>' +
         '</div>' +
       '</div>'
     );
   }
 
-  function execKpi(label, val, cls, icon) {
+  function execKpi(label, val, cls, icon, filterKey) {
+    var isActive = activeRiskFilter === filterKey && filterKey !== 'ALL';
     return (
-      '<div class="lmi-card p-4 flex items-center justify-between gap-2">' +
+      '<button type="button" data-exec-risk-filter="' + filterKey + '" class="lmi-card exec-kpi-filter p-4 flex items-center justify-between gap-2 ' + (isActive ? 'active' : '') + '">' +
         '<div><div class="text-xs text-[var(--muted)] font-semibold">' + label + '</div><div class="text-xl font-bold font-mono-num mt-1">' + val + '</div></div>' +
         '<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ' + cls + '"><span class="material-symbols-outlined">' + icon + '</span></div>' +
-      '</div>'
+      '</button>'
     );
+  }
+
+  function bindExecutiveInteractions(analysis, onReRender) {
+    document.querySelectorAll('[data-exec-risk-filter]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var next = btn.getAttribute('data-exec-risk-filter') || 'ALL';
+        activeRiskFilter = (activeRiskFilter === next && next !== 'ALL') ? 'ALL' : next;
+        if (typeof onReRender === 'function') onReRender();
+      });
+    });
   }
 
   function drawExecutiveTrendChart(analysis) {
@@ -347,7 +397,8 @@
       '<div style="font-weight:700;margin:6pt 0 3pt 0;">แนวโน้มวันลาสะสมรายเดือนตลอดปี (หน่วย: วัน)</div>' +
       '<table class="a4-table"><thead><tr>' + trendHeads + '</tr></thead><tbody><tr>' + trendCells + '</tr></tbody></table>' +
       '<div style="font-weight:700;margin:8pt 0 3pt 0;">ตารางวิเคราะห์พฤติกรรมการลาและคัดกรองพนักงานที่ควรเรียกพูดคุย</div>' +
-      renderBehaviorTableHtml(analysis.employeeAnalytics, true)
+      renderBehaviorTableHtml(analysis.employeeAnalytics, true) +
+      ((analysis.swot && LMI.ExecutiveSwot) ? LMI.ExecutiveSwot.renderHtml(analysis.swot, true) : '')
     );
   }
 
@@ -372,6 +423,7 @@
   LMI.ExecutiveReport = {
     analyze: analyzeExecutiveData,
     renderHtml: renderExecutiveHtml,
+    bindInteractions: bindExecutiveInteractions,
     drawTrendChart: drawExecutiveTrendChart,
     buildA4Body: buildExecutiveA4Body,
     buildExcelRows: buildExecutiveExcelRows
