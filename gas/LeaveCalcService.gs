@@ -276,6 +276,9 @@ function handleGetBootstrap(actor, payload) {
       })
     : [];
   registerPresence(actor.empId);
+  var annPack = (typeof buildAnnouncementsPayloadForActor === 'function')
+    ? buildAnnouncementsPayloadForActor(actor)
+    : { announcements: [], adminAnnouncements: [] };
 
   return buildJsonOutput(true, 'OK', 'โหลดข้อมูลสำเร็จ', {
     user: {
@@ -296,6 +299,8 @@ function handleGetBootstrap(actor, payload) {
     quotaOverrides: adminOverrides,
     requests: visibleRequests,
     employees: directory,
+    announcements: annPack.announcements,
+    adminAnnouncements: annPack.adminAnnouncements,
     onlineCount: countActivePresence()
   });
 }

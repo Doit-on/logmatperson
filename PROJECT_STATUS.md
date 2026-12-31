@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.6.2 (2026-12-31)`
+- **Current Version:** `v1.7.0 (2026-12-31)`
 - **Target Google Sheet:** `Logmat Personel` (`<stored in GAS ScriptProperties: MASTER_SHEET_ID>`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`<stored in GAS ScriptProperties: WORKSPACE_FOLDER_ID>`) — Restricted (Owner Only)
 
@@ -18,6 +18,8 @@
 6. `App_Settings`: `setting_key | setting_value | description | updated_at`
 7. `Audit_Logs`: `timestamp | actor_emp_id | actor_name | action | target_type | target_id | detail | entity_id`
 8. `Security_Audit_Log`: `timestamp | event_type | actor_masked | entity_id | action | status | detail`
+9. `Announcements`: `ann_id | title | body | priority | target_dept | publish_date | expire_date | created_by | is_active | is_deleted | created_at | updated_at`
+10. `Announcement_User_State`: `state_key | ann_id | emp_id | emp_name | acked_at | dismissed_at | updated_at`
 
 ---
 
@@ -62,6 +64,11 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.7.0 (2026-12-31)`**:
+  - เพิ่มระบบ **ประกาศแจ้งข่าว Popup + ปุ่มกระดิ่ง 🔔 (`gas/AnnouncementService.gs`, `assets/js/announcements.js`, `assets/js/admin-announcements.js`)**:
+    - Admin/MD สร้าง แก้ไข เปิด–ปิด หรือ Soft-Delete ประกาศต้นฉบับ (ระดับ `ทั่วไป / สำคัญ / ด่วนมาก`, ทั้งบริษัทหรือเฉพาะแผนก, วันหมดอายุ) พร้อมดูยอดและรายชื่อพนักงานที่กดรับทราบแล้ว (Read Receipt)
+    - พนักงานเห็น Popup อัตโนมัติหลังเข้าสู่ระบบสำหรับประกาศที่ยังไม่ได้กดรับทราบ กด **[รับทราบแล้ว]** เพื่อปิด และกดปุ่ม **🔔 กระดิ่ง** ด้านบนเพื่ออ่านซ้ำย้อนหลังได้ทุกเมื่อ
+    - พนักงานกด **[ลบออกจากกล่องของฉัน]** (หรือล้างที่อ่านแล้วทั้งหมด) ได้เฉพาะกล่องของตนเองผ่าน `Announcement_User_State` โดยบังคับตรวจสิทธิ์ `actor.empId` ฝั่ง Server — **ไม่มีผลต่อต้นฉบับของ Admin หรือกล่องของเพื่อนร่วมงาน** *(GAS สร้าง 2 แท็บใหม่ให้อัตโนมัติ)*
 - **`v1.6.2 (2026-12-31)`**:
   - **RD v2.2.10 Security Hardening (`[SEC-API-SHIELD]`, `[GAS-CONFIG-ADMIN-ONLY]`, `[DEPLOY-LOCATION-MAP]`):**
     - เพิ่ม **Idle Auto-Logout 30 นาที** (`assets/js/idle-guard.js`) พร้อมเตือนนับถอยหลัง 60 วินาทีและล้าง Session อัตโนมัติสำหรับเครื่องส่วนกลาง

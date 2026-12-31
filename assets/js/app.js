@@ -19,6 +19,8 @@
     quotaOverrides: [],
     requests: [],
     employees: [],
+    announcements: [],
+    adminAnnouncements: [],
     onlineCount: 1,
     activeRoute: 'EMPLOYEE', // EMPLOYEE | DASHBOARD | HR | ADMIN
     heartbeatTimer: null
@@ -27,6 +29,7 @@
   function showLandingGate() {
     stopHeartbeat();
     if (LMI.IdleGuard) LMI.IdleGuard.stop();
+    if (LMI.Announcements) LMI.Announcements.resetSessionFlag();
     document.getElementById('appShellScreen').classList.add('screen-hidden');
     document.getElementById('landingGateScreen').classList.remove('screen-hidden');
     var urlInput = document.getElementById('gasApiUrlInput');
@@ -44,6 +47,8 @@
     state.quotaOverrides = d.quotaOverrides || [];
     state.requests = d.requests || [];
     state.employees = d.employees || [];
+    state.announcements = d.announcements || [];
+    state.adminAnnouncements = d.adminAnnouncements || [];
     state.onlineCount = d.onlineCount || 1;
     if (state.settings && state.settings.company_name_th) {
       document.title = LMI.CONFIG.APP_NAME_TH + ' — ' + state.settings.company_name_th;
@@ -180,6 +185,7 @@
       renderNavVisibility();
       updatePresenceUi();
       renderCurrentRoute();
+      if (LMI.Announcements) LMI.Announcements.checkAndShowPopup(false);
     } catch (err) {
       if (!silent) renderErrorState(err);
       else LMI.toast(err.message || 'ดึงข้อมูลล่าสุดไม่สำเร็จ', 'error');
@@ -311,6 +317,12 @@
     window.addEventListener('resize', updateSidebarToggleVisual);
     initDesktopSidebarPref();
 
+    var bellBtn = document.getElementById('announcementBellBtn');
+    if (bellBtn) {
+      bellBtn.addEventListener('click', function () {
+        if (LMI.Announcements) LMI.Announcements.openBellModal();
+      });
+    }
     document.getElementById('manualPullBtn').addEventListener('click', function () {
       var btn = document.getElementById('manualPullBtn');
       if (LMI.Api.hasPendingOrDirty()) {

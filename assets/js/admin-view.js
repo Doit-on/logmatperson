@@ -26,6 +26,7 @@
 
     var contentHtml = '';
     if (activeSubTab === 'SETTINGS') contentHtml = renderSettingsTab(st.settings || {});
+    else if (activeSubTab === 'ANNOUNCEMENTS') contentHtml = LMI.AdminAnnouncements ? LMI.AdminAnnouncements.render(st) : '';
     else if (activeSubTab === 'HOLIDAYS') contentHtml = LMI.AdminHolidays ? LMI.AdminHolidays.render(st.holidays || []) : '';
     else if (activeSubTab === 'TYPES') contentHtml = renderLeaveTypesTab(st.leaveTypes || []);
     else if (activeSubTab === 'OVERRIDES') contentHtml = LMI.AdminOverrides ? LMI.AdminOverrides.render(st) : '';
@@ -37,6 +38,7 @@
         '<p class="text-xs text-[var(--muted)] m-0">ปรับวันทำงานวันเสาร์ ข้อมูลองค์กร อีเมลแจ้งเตือน ปฏิทินวันหยุด โควตารายบุคคล และสิทธิ์พนักงาน</p></div>' +
         '<div class="flex flex-wrap gap-2">' +
           tabBtn('SETTINGS', 'ตั้งค่าองค์กร / วันเสาร์ / แจ้งเตือน', 'tune') +
+          tabBtn('ANNOUNCEMENTS', 'ประกาศแจ้งข่าว', 'campaign') +
           tabBtn('HOLIDAYS', 'ปฏิทินวันหยุดบริษัท', 'event_busy') +
           tabBtn('TYPES', 'ประเภทการลา & โควตา', 'category') +
           tabBtn('OVERRIDES', 'โควตารายบุคคล / ยกยอด', 'manage_accounts') +
@@ -187,6 +189,9 @@
 
   function bindAdminTabEvents() {
     if (LMI.AdminOverrides) LMI.AdminOverrides.bind();
+    if (LMI.AdminAnnouncements) LMI.AdminAnnouncements.bind(function () {
+      renderAdminView(document.getElementById('mainViewContainer'));
+    });
 
     var adminGasBtn = document.getElementById('adminSaveGasUrlBtn');
     if (adminGasBtn) {

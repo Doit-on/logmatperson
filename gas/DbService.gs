@@ -12,6 +12,9 @@ var TEXT_FORCE_FIELDS = {
   start_date: true,
   end_date: true,
   holiday_date: true,
+  publish_date: true,
+  expire_date: true,
+  state_key: true,
   start_time: true,
   end_time: true,
   setting_value: true

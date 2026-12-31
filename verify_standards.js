@@ -145,7 +145,7 @@ const requiredDomIds = [
   'sidebarUserName', 'sidebarUserRole', 'navBtnEmployee', 'navBtnHr', 'navBtnReports', 'navBtnAdmin', 'openProfileSigBtn',
   'openChangePwBtn', 'logoutBtn', 'versionRefreshBanner', 'versionRefreshText',
   'versionRefreshBtn', 'mobileMenuBtn', 'sidebarToggleIcon', 'sidebarCloseMobileBtn', 'globalBusyBar', 'presenceCountPill', 'syncStatusPill',
-  'manualPullBtn', 'mainViewContainer', 'modalRoot', 'toastStack', 'a4PrintRoot'
+  'manualPullBtn', 'announcementBellBtn', 'announcementBellBadge', 'mainViewContainer', 'modalRoot', 'toastStack', 'a4PrintRoot'
 ];
 const missingIds = requiredDomIds.filter(id => !indexHtml.includes('id="' + id + '"'));
 check('Cross-file startup DOM IDs all exist in index.html', missingIds.length === 0, 'Missing: ' + missingIds.join(', '));

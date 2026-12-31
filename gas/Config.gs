@@ -7,7 +7,7 @@
  */
 
 var LMI_CONFIG = {
-  APP_VERSION: 'v1.6.2',
+  APP_VERSION: 'v1.7.0',
   RELEASE_DATE: '2026-12-31',
   ENTITY_ID: 'ENT-LMI',
   TIMEZONE: 'Asia/Bangkok',
@@ -72,6 +72,15 @@ var SHEET_SCHEMAS = {
   Security_Audit_Log: [
     'timestamp', 'event_type', 'actor_masked', 'entity_id',
     'action', 'status', 'detail'
+  ],
+  Announcements: [
+    'ann_id', 'title', 'body', 'priority', 'target_dept',
+    'publish_date', 'expire_date', 'created_by', 'is_active',
+    'is_deleted', 'created_at', 'updated_at'
+  ],
+  Announcement_User_State: [
+    'state_key', 'ann_id', 'emp_id', 'emp_name',
+    'acked_at', 'dismissed_at', 'updated_at'
   ]
 };
 

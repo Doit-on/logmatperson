@@ -24,6 +24,7 @@ function doGet(e) {
 function handlePingHealth() {
   var locked = isSystemLocked();
   var ss = getMasterSpreadsheet();
+  if (typeof ensureAnnouncementSheets === 'function') ensureAnnouncementSheets();
   var requiredTabs = Object.keys(SHEET_SCHEMAS);
   var missingTabs = [];
   for (var i = 0; i < requiredTabs.length; i++) {
@@ -128,6 +129,10 @@ function doPost(e) {
         return handleArchiveA4Pdf(actor, payload);
       case 'unlockUser':
         return handleAdminUnlockUser(actor, payload);
+      case 'saveAnnouncement':
+        return handleSaveAnnouncement(actor, payload);
+      case 'announcementUserAction':
+        return handleAnnouncementUserAction(actor, payload);
       default:
         return buildJsonOutput(false, 'ERR_UNKNOWN_ACTION', 'ไม่รู้จักคำสั่ง: ' + action, null);
     }
