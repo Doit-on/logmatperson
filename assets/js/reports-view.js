@@ -414,13 +414,19 @@
 
   function exportMultiSheetXlsx(data, execAnalysis) {
     if (typeof XLSX === 'undefined') { LMI.toast('ไม่พบไลบรารี SheetJS', 'error'); return; }
+    var s = LMI.sanitizeExportCell;
+    var sanObj = function (o) {
+      var out = {};
+      Object.keys(o).forEach(function (k) { out[k] = typeof o[k] === 'string' ? s(o[k]) : o[k]; });
+      return out;
+    };
     var wb = XLSX.utils.book_new();
     if (execAnalysis && LMI.ExecutiveReport) {
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(LMI.ExecutiveReport.buildExcelRows(execAnalysis)), '1_วิเคราะห์ผู้บริหาร');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(LMI.ExecutiveReport.buildExcelRows(execAnalysis).map(sanObj)), '1_วิเคราะห์ผู้บริหาร');
     }
 
     var matrixSheetRows = data.matrix.map(function (row) {
-      var obj = { 'รหัสพนักงาน': String(row.emp_id), 'ชื่อ-นามสกุล': row.full_name, 'แผนก': row.department };
+      var obj = { 'รหัสพนักงาน': s(String(row.emp_id)), 'ชื่อ-นามสกุล': s(String(row.full_name || '')), 'แผนก': s(String(row.department || '')) };
       data.leaveTypes.forEach(function (lt) { obj[lt.type_name_th] = Number(row.byType[lt.type_code] || 0); });
       obj['รวมวันลา (วัน)'] = Number(row.totalDays);
       obj['จำนวนครั้ง'] = Number(row.leaveCount);
@@ -429,12 +435,12 @@
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(matrixSheetRows), '2_สรุปรายบุคคล');
 
     var deptSheetRows = data.deptRows.map(function (d) {
-      return { 'แผนก': d.department, 'จำนวนพนักงาน': Number(d.empCount), 'จำนวนใบลา (ครั้ง)': Number(d.leaveCount), 'รวมวันลา (วัน)': Number(d.totalDays), 'เฉลี่ยวันลา/คน': Number(d.avgDays), 'สัดส่วน (%)': Number(d.sharePct) };
+      return { 'แผนก': s(String(d.department || '')), 'จำนวนพนักงาน': Number(d.empCount), 'จำนวนใบลา (ครั้ง)': Number(d.leaveCount), 'รวมวันลา (วัน)': Number(d.totalDays), 'เฉลี่ยวันลา/คน': Number(d.avgDays), 'สัดส่วน (%)': Number(d.sharePct) };
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(deptSheetRows), '3_สรุปตามแผนก');
 
     var detailSheetRows = data.requests.map(function (r) {
-      return { 'เลขที่ใบลา': r.request_id, 'รหัสพนักงาน': String(r.emp_id), 'ชื่อ-นามสกุล': r.emp_name, 'แผนก': r.department, 'ประเภทการลา': r.leave_type_name, 'วันที่เริ่ม': r.start_date, 'วันที่สิ้นสุด': r.end_date, 'จำนวนวันสุทธิ': Number(r.total_days || 0), 'สถานะ': (LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label, 'ผู้อนุมัติ': r.approver_name || '', 'เหตุผล': r.reason || '' };
+      return sanObj({ 'เลขที่ใบลา': String(r.request_id || ''), 'รหัสพนักงาน': String(r.emp_id || ''), 'ชื่อ-นามสกุล': String(r.emp_name || ''), 'แผนก': String(r.department || ''), 'ประเภทการลา': String(r.leave_type_name || ''), 'วันที่เริ่ม': String(r.start_date || ''), 'วันที่สิ้นสุด': String(r.end_date || ''), 'จำนวนวันสุทธิ': Number(r.total_days || 0), 'สถานะ': (LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label, 'ผู้อนุมัติ': String(r.approver_name || ''), 'เหตุผล': String(r.reason || '') });
     });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailSheetRows), '4_รายละเอียดใบลา');
 
@@ -444,7 +450,10 @@
   }
 
   function exportActiveCsvBom(data, execAnalysis) {
-    var esc = function (v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; };
+    var esc = function (v) {
+      var safe = (typeof v === 'string') ? LMI.sanitizeExportCell(v) : (v === null || v === undefined ? '' : v);
+      return '"' + String(safe).replace(/"/g, '""') + '"';
+    };
     var lines = [];
     if (rptState.tab === 'EXEC' && execAnalysis) {
       lines.push(['รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก', 'ครั้ง', 'รวมวัน', 'Bradford', 'ระดับความเสี่ยง', 'สัญญาณที่พบ', 'ข้อแนะนำ'].map(esc).join(','));

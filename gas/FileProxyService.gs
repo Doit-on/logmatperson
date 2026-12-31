@@ -66,6 +66,28 @@ function checkFileReadAuthorization(actor, fileId) {
 }
 
 /**
+ * Verifies the Drive file physically resides inside the app's configured WORKSPACE_FOLDER_ID tree ([SEC-API-SHIELD]).
+ */
+function isFileInsideWorkspaceTree(file, rootFolderId) {
+  if (!file || !rootFolderId) return false;
+  var queue = [];
+  var visited = {};
+  var parents = file.getParents();
+  while (parents.hasNext()) { queue.push({ folder: parents.next(), depth: 1 }); }
+
+  while (queue.length > 0) {
+    var cur = queue.shift();
+    var fid = cur.folder.getId();
+    if (fid === rootFolderId) return true;
+    if (visited[fid] || cur.depth >= 6) continue;
+    visited[fid] = true;
+    var up = cur.folder.getParents();
+    while (up.hasNext()) { queue.push({ folder: up.next(), depth: cur.depth + 1 }); }
+  }
+  return false;
+}
+
+/**
  * Returns base64 Data URL for an authorized Drive file (keeps Drive 100% Restricted).
  */
 function handleGetAuthorizedFile(actor, payload) {
@@ -92,6 +114,12 @@ function handleGetAuthorizedFile(actor, payload) {
   }
 
   var file = DriveApp.getFileById(fileId);
+  var rootFolderId = getWorkspaceFolder().getId();
+  if (!isFileInsideWorkspaceTree(file, rootFolderId)) {
+    appendSecurityLog('UNAUTHORIZED_ACCESS', maskActor(actor.empId), 'getAuthorizedFile', 'DENIED',
+      'FileId=' + fileId.slice(0, 8) + '... outside WORKSPACE_FOLDER_ID tree');
+    return buildJsonOutput(false, 'ERR_FORBIDDEN', 'ไฟล์ไม่อยู่ในพื้นที่จัดเก็บที่ได้รับอนุญาตของระบบ', null);
+  }
   var size = file.getSize();
   if (size > LMI_CONFIG.MAX_UPLOAD_BYTES) {
     return buildJsonOutput(false, 'ERR_FILE_TOO_LARGE', 'ไฟล์มีขนาดใหญ่เกิน 5 MB', null);

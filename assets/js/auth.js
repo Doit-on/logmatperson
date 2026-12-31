@@ -230,6 +230,12 @@
     LMI.App.showLandingGate();
   }
 
+  function forceIdleLogout() {
+    executeLogout().then(function () {
+      showLoginError('ออกจากระบบอัตโนมัติเนื่องจากไม่มีการใช้งานเกิน 30 นาที กรุณาเข้าสู่ระบบใหม่อีกครั้ง');
+    });
+  }
+
   function handleSessionExpired() {
     LMI.Api.setToken('');
     setStoredUser(null);
@@ -352,6 +358,7 @@
     runStartupHealthCheck: runStartupHealthCheck,
     handleLoginSubmit: handleLoginSubmit,
     requestLogout: requestLogout,
+    forceIdleLogout: forceIdleLogout,
     handleSessionExpired: handleSessionExpired,
     openProfileSignatureModal: openProfileSignatureModal,
     openChangePasswordModal: openChangePasswordModal

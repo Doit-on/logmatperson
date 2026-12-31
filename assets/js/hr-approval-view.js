@@ -406,21 +406,22 @@
    */
   function exportExcelXlsx(list) {
     if (typeof XLSX === 'undefined') { LMI.toast('ไม่พบไลบรารี SheetJS', 'error'); return; }
+    var s = LMI.sanitizeExportCell;
     var rows = list.map(function (r) {
       return {
-        'เลขที่ใบลา': r.request_id,
-        'รหัสพนักงาน': String(r.emp_id),
-        'ชื่อ-นามสกุล': r.emp_name,
-        'แผนก': r.department,
-        'ประเภทการลา': r.leave_type_name,
-        'รูปแบบ': LMI.CONFIG.DURATION_LABELS[r.duration_mode] || 'เต็มวัน',
-        'วันที่เริ่ม': r.start_date,
-        'วันที่สิ้นสุด': r.end_date,
+        'เลขที่ใบลา': s(String(r.request_id || '')),
+        'รหัสพนักงาน': s(String(r.emp_id || '')),
+        'ชื่อ-นามสกุล': s(String(r.emp_name || '')),
+        'แผนก': s(String(r.department || '')),
+        'ประเภทการลา': s(String(r.leave_type_name || '')),
+        'รูปแบบ': s(LMI.CONFIG.DURATION_LABELS[r.duration_mode] || 'เต็มวัน'),
+        'วันที่เริ่ม': s(String(r.start_date || '')),
+        'วันที่สิ้นสุด': s(String(r.end_date || '')),
         'จำนวนชั่วโมง': Number(r.hours_count || 0),
         'จำนวนวันสุทธิ': Number(r.total_days || 0),
-        'สถานะ': (LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label,
-        'ผู้อนุมัติ': r.approver_name || '',
-        'เหตุผลการลา': r.reason || ''
+        'สถานะ': s((LMI.CONFIG.STATUS_META[r.status] || { label: r.status }).label),
+        'ผู้อนุมัติ': s(String(r.approver_name || '')),
+        'เหตุผลการลา': s(String(r.reason || ''))
       };
     });
     var ws = XLSX.utils.json_to_sheet(rows);
@@ -435,7 +436,10 @@
    */
   function exportThaiCsvBom(list) {
     var headers = ['เลขที่ใบลา', 'รหัสพนักงาน', 'ชื่อ-นามสกุล', 'แผนก', 'ประเภทการลา', 'รูปแบบ', 'วันที่เริ่ม', 'วันที่สิ้นสุด', 'ชั่วโมง', 'วันสุทธิ', 'สถานะ', 'ผู้อนุมัติ', 'เหตุผล'];
-    var escCsv = function (v) { return '"' + String(v === null || v === undefined ? '' : v).replace(/"/g, '""') + '"'; };
+    var escCsv = function (v) {
+      var safe = (typeof v === 'string') ? LMI.sanitizeExportCell(v) : (v === null || v === undefined ? '' : v);
+      return '"' + String(safe).replace(/"/g, '""') + '"';
+    };
     var lines = [headers.map(escCsv).join(',')];
     list.forEach(function (r) {
       lines.push([

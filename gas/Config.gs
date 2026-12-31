@@ -7,8 +7,8 @@
  */
 
 var LMI_CONFIG = {
-  APP_VERSION: 'v1.6.1',
-  RELEASE_DATE: '2026-12-28',
+  APP_VERSION: 'v1.6.2',
+  RELEASE_DATE: '2026-12-31',
   ENTITY_ID: 'ENT-LMI',
   TIMEZONE: 'Asia/Bangkok',
   SESSION_TTL_SEC: 36000, // 10 hours

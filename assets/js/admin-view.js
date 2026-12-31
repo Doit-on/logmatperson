@@ -114,7 +114,15 @@
         '</div>' +
 
         '<button type="submit" class="lmi-btn-primary">บันทึกการตั้งค่าองค์กรและวันทำงาน</button>' +
-      '</form>'
+      '</form>' +
+      '<div class="lmi-card p-5 space-y-3 max-w-3xl mt-4">' +
+        '<div class="font-bold text-sm">🔒 การเชื่อมต่อเซิร์ฟเวอร์ Google Apps Script (เฉพาะผู้ดูแลระบบ)</div>' +
+        '<p class="text-xs text-[var(--muted)] m-0">ระบบใช้ค่า Endpoint หลักอัตโนมัติ (อนุญาตเฉพาะลิงก์ https://script.google.com/macros/s/.../exec เท่านั้น)</p>' +
+        '<div class="flex flex-wrap gap-2">' +
+          '<input type="text" id="adminGasUrlInput" class="lmi-input font-mono-num text-xs flex-1 min-w-[240px]" value="' + LMI.escHtml(LMI.Api.getApiUrl()) + '" />' +
+          '<button type="button" id="adminSaveGasUrlBtn" class="lmi-btn-secondary !text-xs">บันทึก &amp; ทดสอบ (pingHealth)</button>' +
+        '</div>' +
+      '</div>'
     );
   }
 
@@ -179,6 +187,23 @@
 
   function bindAdminTabEvents() {
     if (LMI.AdminOverrides) LMI.AdminOverrides.bind();
+
+    var adminGasBtn = document.getElementById('adminSaveGasUrlBtn');
+    if (adminGasBtn) {
+      adminGasBtn.addEventListener('click', function () {
+        LMI.withButtonLoading(adminGasBtn, 'กำลังทดสอบ...', async function () {
+          try {
+            var val = document.getElementById('adminGasUrlInput').value.trim();
+            LMI.Api.setApiUrl(val);
+            var h = await LMI.Api.pingHealth();
+            if (h && h.ok) LMI.toast('เชื่อมต่อ GAS สำเร็จ (' + ((h.meta && h.meta.appVersion) || 'OK') + ')', 'success');
+            else LMI.toast('บันทึกแล้ว แต่ทดสอบ pingHealth ไม่ผ่าน: ' + (h.message || h.code), 'warn');
+          } catch (err) {
+            LMI.toast(err.message || 'รูปแบบ GAS URL ไม่ถูกต้อง', 'error');
+          }
+        });
+      });
+    }
 
     var setForm = document.getElementById('adminSettingsForm');
     if (setForm) {

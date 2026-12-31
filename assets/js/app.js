@@ -26,6 +26,7 @@
 
   function showLandingGate() {
     stopHeartbeat();
+    if (LMI.IdleGuard) LMI.IdleGuard.stop();
     document.getElementById('appShellScreen').classList.add('screen-hidden');
     document.getElementById('landingGateScreen').classList.remove('screen-hidden');
     var urlInput = document.getElementById('gasApiUrlInput');
@@ -90,6 +91,7 @@
       await refreshData(false);
     }
     startHeartbeat();
+    if (LMI.IdleGuard) LMI.IdleGuard.start();
     if (LMI.Api.getOfflineQueue().length > 0) {
       LMI.Api.openSyncReminderPopup('startup');
     }
@@ -278,27 +280,10 @@
     document.getElementById('tabLoginStaff').addEventListener('click', function () { LMI.Auth.setLoginMode('STAFF'); });
     document.getElementById('tabLoginAdmin').addEventListener('click', function () { LMI.Auth.setLoginMode('ADMIN'); });
     document.getElementById('loginForm').addEventListener('submit', LMI.Auth.handleLoginSubmit);
-    // Hidden IT/Admin setup unlock (?setup=1 OR 5 quick taps on landing version badge)
-    var revealApiSetup = function () {
+    // Hidden bootstrap-only setup (?setup=admin when unconfigured; regular endpoint edits live in Admin Settings [GAS-CONFIG-ADMIN-ONLY])
+    if (/(?:[?&])setup=admin(?:&|$)/.test(window.location.search || '')) {
       var box = document.getElementById('apiConfigDetails');
       if (box) { box.classList.remove('hidden'); box.open = true; }
-    };
-    if (/(?:[?&])setup=1(?:&|$)/.test(window.location.search || '')) revealApiSetup();
-    var landVer = document.querySelector('#landingGateScreen [data-app-version]');
-    if (landVer) {
-      var tapCount = 0;
-      var tapTimer = null;
-      landVer.addEventListener('click', function () {
-        tapCount++;
-        clearTimeout(tapTimer);
-        if (tapCount >= 5) {
-          tapCount = 0;
-          revealApiSetup();
-          LMI.toast('เปิดโหมดตั้งค่าการเชื่อมต่อเซิร์ฟเวอร์ (สำหรับผู้ดูแลระบบ)', 'warn');
-        } else {
-          tapTimer = setTimeout(function () { tapCount = 0; }, 2500);
-        }
-      });
     }
 
     document.getElementById('saveApiUrlBtn').addEventListener('click', function () {

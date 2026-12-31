@@ -13,7 +13,8 @@ function doGet(e) {
     }
     return buildJsonOutput(false, 'ERR_METHOD', 'กรุณาใช้คำขอแบบ POST สำหรับคำสั่งนี้', null);
   } catch (err) {
-    return buildJsonOutput(false, 'ERR_SERVER', err.message || 'เกิดข้อผิดพลาดฝั่งเซิร์ฟเวอร์', null);
+    Logger.log('doGet error: ' + (err && (err.stack || err.message)));
+    return buildJsonOutput(false, 'ERR_SERVER', 'เกิดข้อผิดพลาดฝั่งเซิร์ฟเวอร์ กรุณาลองใหม่อีกครั้ง', null);
   }
 }
 
@@ -131,11 +132,12 @@ function doPost(e) {
         return buildJsonOutput(false, 'ERR_UNKNOWN_ACTION', 'ไม่รู้จักคำสั่ง: ' + action, null);
     }
   } catch (err) {
-    var msg = (err && err.message) ? String(err.message) : 'เกิดข้อผิดพลาดไม่ทราบสาเหตุ';
+    var msg = (err && err.message) ? String(err.message) : '';
     var codeMatch = /^(ERR_[A-Z0-9_]+):\s*(.*)$/.exec(msg);
     if (codeMatch) {
       return buildJsonOutput(false, codeMatch[1], codeMatch[2], null);
     }
-    return buildJsonOutput(false, 'ERR_SERVER', msg, null);
+    Logger.log('doPost unhandled error: ' + (err && (err.stack || err.message)));
+    return buildJsonOutput(false, 'ERR_SERVER', 'เกิดข้อผิดพลาดฝั่งเซิร์ฟเวอร์ กรุณาลองใหม่อีกครั้งหรือแจ้งผู้ดูแลระบบ', null);
   }
 }

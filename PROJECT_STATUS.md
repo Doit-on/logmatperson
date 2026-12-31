@@ -2,7 +2,7 @@
 
 - **Entity:** `ENT-LMI` — บริษัท ล๊อกแมท อินทิเกรชั่น จำกัด (Logmat Integration Co., Ltd.)
 - **Architecture Profile:** Profile A (Zero-Build Modular HTML5 + Tailwind CDN + Vanilla ES6 + Google Apps Script)
-- **Current Version:** `v1.6.1 (2026-12-28)`
+- **Current Version:** `v1.6.2 (2026-12-31)`
 - **Target Google Sheet:** `Logmat Personel` (`<stored in GAS ScriptProperties: MASTER_SHEET_ID>`) — Restricted (Owner Only)
 - **Target Google Drive Folder:** `LOGMAT Personel` (`<stored in GAS ScriptProperties: WORKSPACE_FOLDER_ID>`) — Restricted (Owner Only)
 
@@ -21,7 +21,19 @@
 
 ---
 
-## 2. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
+## 2. Deployment Location Map (`[DEPLOY-LOCATION-MAP]` — Zero Secrets)
+
+| Component | Location / Path | Hosting / Access Policy |
+| --- | --- | --- |
+| **Local Workspace** | `c:\Users\nipon\OneDrive\LMI\web app\Personal Check` | OneDrive synced developer workspace |
+| **Frontend Repository** | `https://github.com/Doit-on/logmatperson.git` (`main`) | GitHub Pages (`https://doit-on.github.io/logmatperson/`) — Zero secrets/IDs in repo |
+| **Backend (GAS Editor)** | Container-bound Apps Script inside Sheet `Logmat Personel` (`Extensions → Apps Script`) | Execute as `Me` • Access `Anyone` (HMAC Token + Server RBAC) |
+| **Database (Google Sheet)** | Google Drive → `Logmat Personel` (`MASTER_SHEET_ID` in GAS ScriptProperties) | **Restricted (Owner Only + 2FA)** |
+| **Attachments & Backups** | Google Drive → `LOGMAT Personel` (`WORKSPACE_FOLDER_ID` in GAS ScriptProperties) | **Restricted (Owner Only + 2FA)** • 4 subfolders (`01`–`99`) |
+
+---
+
+## 3. GAS Deployment & 2-Minute Rollback Playbook (`[ROLLBACK-PLAYBOOK]`)
 
 ### First-Time GAS Setup (5 Minutes)
 1. เปิด Google Sheet **Logmat Personel** → เมนู **Extensions (ส่วนขยาย) → Apps Script**
@@ -50,6 +62,12 @@
 ## 3. Handover Status
 
 ### [DONE]
+- **`v1.6.2 (2026-12-31)`**:
+  - **RD v2.2.10 Security Hardening (`[SEC-API-SHIELD]`, `[GAS-CONFIG-ADMIN-ONLY]`, `[DEPLOY-LOCATION-MAP]`):**
+    - เพิ่ม **Idle Auto-Logout 30 นาที** (`assets/js/idle-guard.js`) พร้อมเตือนนับถอยหลัง 60 วินาทีและล้าง Session อัตโนมัติสำหรับเครื่องส่วนกลาง
+    - เพิ่ม **Export Formula Injection Shield** (`LMI.sanitizeExportCell` ใน `config.js`, `hr-approval-view.js`, `reports-view.js`) ป้องกันสูตรอันตราย (`=+-@`) บนไฟล์ Excel/CSV ที่ส่งออก
+    - เพิ่ม **Drive Folder Ownership Check (`isFileInsideWorkspaceTree`)** ใน `gas/FileProxyService.gs` และ **Zero Stack Trace** ใน `gas/Code.gs`
+    - ย้ายการตั้งค่า **GAS Endpoint URL** เข้าไปในหน้า **Admin Settings** ที่ผ่านการล็อกอินแล้ว (`assets/js/admin-view.js`, เหลือ `?setup=admin` เฉพาะ bootstrap) และเพิ่มตาราง **Deployment Location Map** ใน `PROJECT_STATUS.md` *(ต้องอัปเดต 3 ไฟล์ `.gs`: `Config.gs`, `FileProxyService.gs`, `Code.gs` และกด Deploy New Version ใน Apps Script)*
 - **`v1.6.1 (2026-12-28)`**:
   - อัปเกรด **ปฏิทินการลาแบบโต้ตอบได้ (`assets/js/calendar-widget.js`)** รองรับทั้ง 3 สไตล์ UI (`Pastel / Bento Grid / Neumorphism Soft UI` + Dark Mode): คลิกวันที่ดูรายละเอียดรายวันเต็มๆ, ปุ่มลัด **`+ เลือกวันลาวันนี้`** เติมลงฟอร์มอัตโนมัติ (พร้อมแจ้งเตือนวันหยุดบริษัทชัดเจน), ปุ่ม `วันนี้`, Legend สี, จุดสีสะอาดตาบนมือถือ, และมุมมอง **`ทั้งบริษัท`** สำหรับ MD/Admin *(เฉพาะ Frontend — ไม่ต้อง Deploy GAS ใหม่)*
 - **`v1.6.0 (2026-12-28)`**:

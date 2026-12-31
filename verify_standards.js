@@ -132,6 +132,9 @@ check('Zero-Trust FileProxy & Automated NotifyService present in GAS',
 
 check('Strict Landing Gate isolation (screen-hidden prevents lg:grid override)',
   indexHtml.includes('id="appShellScreen" class="screen-hidden') && cssAll.includes('.screen-hidden'));
+check('RD v2.2.10 Security Hardening (IdleGuard, Export Formula Shield, Drive Folder Check, Location Map)',
+  clientAll.includes('LMI.IdleGuard') && clientAll.includes('sanitizeExportCell') &&
+  gasAll.includes('isFileInsideWorkspaceTree') && statusMd.includes('Deployment Location Map'));
 
 // 6. Cross-File Startup DOM Contract Check
 const requiredDomIds = [
